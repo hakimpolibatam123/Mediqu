@@ -1,0 +1,2 @@
+/* Kertas 80 mm (konten 72 mm). Dimuat hanya jika pengaturan struk = 80 mm. */
+@page { size: 80mm auto; margin: 0; }

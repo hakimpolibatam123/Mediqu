@@ -1,0 +1,67 @@
+<div class="page-head">
+  <p class="text-muted">Kelola data <%= labels.singular %>. Data yang sudah dipakai di transaksi tidak bisa dihapus, hanya dinonaktifkan.</p>
+  <a class="btn btn--primary" href="<%= basePath %>/baru"><%- icon('plus') %> Tambah <%= labels.singular %></a>
+</div>
+
+<form class="filter-bar" method="get" action="<%= basePath %>" role="search">
+  <div class="search filter-bar__search">
+    <label class="sr-only" for="q">Cari <%= labels.singular %></label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="input search__input" id="q" type="search" name="q" value="<%= q %>" placeholder="Cari <%= labels.singular %>…">
+    <button class="search__filter" type="submit" aria-label="Cari"><%- icon('arrow-right') %></button>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="status">Status</label>
+    <select class="select" id="status" name="status" data-autosubmit>
+      <option value="aktif"<%= status === 'aktif' ? ' selected' : '' %>>Aktif</option>
+      <option value="nonaktif"<%= status === 'nonaktif' ? ' selected' : '' %>>Nonaktif</option>
+      <option value="semua"<%= status === 'semua' ? ' selected' : '' %>>Semua status</option>
+    </select>
+  </div>
+</form>
+
+<% if (!rows.length) { %>
+  <section class="card empty-state">
+    <span class="empty-state__icon"><%- icon(labels.icon, { size: 28 }) %></span>
+    <h2 class="h3"><%= q ? `Tidak ada ${labels.singular} yang cocok dengan "${q}".` : labels.empty %></h2>
+    <a class="btn btn--soft" href="<%= basePath %>/baru"><%- icon('plus') %> Tambah <%= labels.singular %></a>
+  </section>
+<% } else { %>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <% columns.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %>
+          <th scope="col">Status</th>
+          <th scope="col" class="table__actions-head"><span class="sr-only">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach((row) => { %>
+          <tr>
+            <% columns.forEach((c) => {
+                 const v = row[c.name];
+                 const text = v === null || v === undefined || v === '' ? '—' : c.format === 'days' ? `${v} hari` : v; %>
+              <td data-label="<%= c.label %>"<%- c.primary ? ' class="cell-primary"' : '' %>><%= text %></td>
+            <% }) %>
+            <td data-label="Status">
+              <span class="badge <%= row.is_active ? 'badge--success' : 'badge--neutral' %>"><%= row.is_active ? 'Aktif' : 'Nonaktif' %></span>
+            </td>
+            <td class="table__actions">
+              <a class="btn btn--secondary btn--compact" href="<%= basePath %>/<%= row.id %>/ubah"><%- icon('pencil', { size: 16 }) %> Ubah</a>
+              <form method="post" action="<%= basePath %>/<%= row.id %>/status">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn--ghost btn--compact" type="submit"><%= row.is_active ? 'Nonaktifkan' : 'Aktifkan' %></button>
+              </form>
+              <form method="post" action="<%= basePath %>/<%= row.id %>/hapus" data-confirm="Hapus <%= labels.singular %> &quot;<%= row.name %>&quot;? Tindakan ini tidak bisa dibatalkan.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-btn icon-btn--sm icon-btn--danger" type="submit" aria-label="Hapus <%= row.name %>"><%- icon('trash-2', { size: 16 }) %></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination') %>
+<% } %>

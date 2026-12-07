@@ -1,0 +1,22 @@
+<aside class="sidebar" id="sidebar" aria-label="Menu utama">
+  <div class="sidebar__brand">
+    <%- include('brand') %>
+  </div>
+  <nav class="sidebar__nav">
+    <% nav.groups.forEach((group) => { %>
+      <div class="nav-group">
+        <p class="nav-group__label"><%= group.label %></p>
+        <ul class="nav-group__list">
+          <% group.items.forEach((item) => { %>
+            <li>
+              <a class="nav-link<%= item.active ? ' is-active' : '' %>" href="<%= item.path %>" title="<%= item.label %>"<%- item.active ? ' aria-current="page"' : '' %>>
+                <%- icon(item.icon) %>
+                <span class="nav-link__label"><%= item.label %></span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    <% }) %>
+  </nav>
+</aside>

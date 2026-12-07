@@ -1,0 +1,18 @@
+<% if (pagination.total > 0) { %>
+<nav class="pagination" aria-label="Halaman">
+  <p class="pagination__info">Menampilkan <%= fmt.number(pagination.from) %>–<%= fmt.number(pagination.to) %> dari <%= fmt.number(pagination.total) %></p>
+  <% if (pagination.pages > 1) { %>
+    <div class="pagination__links">
+      <% if (pagination.prev) { %>
+        <a class="icon-btn icon-btn--bordered" href="<%= pagination.prev %>" aria-label="Halaman sebelumnya"><%- icon('chevron-left') %></a>
+      <% } %>
+      <% pagination.links.forEach((l) => { %>
+        <a class="pagination__page<%= l.current ? ' is-current' : '' %>" href="<%= l.href %>"<%- l.current ? ' aria-current="page"' : '' %>><%= l.page %></a>
+      <% }) %>
+      <% if (pagination.next) { %>
+        <a class="icon-btn icon-btn--bordered" href="<%= pagination.next %>" aria-label="Halaman berikutnya"><%- icon('chevron-right') %></a>
+      <% } %>
+    </div>
+  <% } %>
+</nav>
+<% } %>

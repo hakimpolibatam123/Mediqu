@@ -1,0 +1,92 @@
+<%
+  const r = receipt;
+  const payLabels = { unpaid: ['Belum dibayar', 'badge--warning'], partial: ['Dibayar sebagian', 'badge--info'], paid: ['Lunas', 'badge--success'] };
+  const pay = payLabels[r.payment_status];
+  const pct = (n) => `${Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+%>
+<a class="back-link no-print" href="/pengadaan/penerimaan"><%- icon('arrow-left', { size: 16 }) %> Kembali ke daftar penerimaan</a>
+
+<div class="page-head page-head--detail">
+  <div>
+    <h2 class="h2"><%= r.receipt_no %></h2>
+    <div class="badge-row"><span class="badge <%= pay[1] %>"><%= pay[0] %></span></div>
+  </div>
+  <div class="page-head__actions no-print">
+    <button class="btn btn--secondary" type="button" data-print><%- icon('printer', { size: 18 }) %> Cetak</button>
+    <a class="btn btn--primary" href="/pengadaan/penerimaan/baru"><%- icon('package-plus', { size: 18 }) %> Terima barang lagi</a>
+  </div>
+</div>
+
+<% if (warnings.length) { %>
+  <div class="alert alert--warning" role="status">
+    <%- icon('triangle-alert') %>
+    <div>
+      <p><strong>Perlu diperhatikan</strong></p>
+      <ul class="bullet-list"><% warnings.forEach((w) => { %><li><%= w %></li><% }) %></ul>
+    </div>
+  </div>
+<% } %>
+
+<div class="detail-grid detail-grid--receipt">
+  <section class="card">
+    <h3 class="h3 card__title">Faktur</h3>
+    <dl class="info-list">
+      <div class="info-list__row"><dt>Supplier</dt><dd><%= r.supplier_name %></dd></div>
+      <div class="info-list__row"><dt>Nomor faktur</dt><dd class="mono-strong"><%= r.invoice_no %></dd></div>
+      <div class="info-list__row"><dt>Tanggal faktur</dt><dd><%= fmt.date(r.invoice_date) %></dd></div>
+      <div class="info-list__row"><dt>Tanggal terima</dt><dd><%= fmt.date(r.received_date) %></dd></div>
+      <div class="info-list__row"><dt>Jatuh tempo</dt><dd><%= r.due_date ? fmt.date(r.due_date) : '—' %></dd></div>
+      <div class="info-list__row"><dt>Diterima oleh</dt><dd><%= r.received_by_name %></dd></div>
+      <div class="info-list__row"><dt>Dicatat</dt><dd><%= fmt.dateTime(r.created_at) %></dd></div>
+      <% if (r.notes) { %><div class="info-list__row"><dt>Catatan</dt><dd><%= r.notes %></dd></div><% } %>
+    </dl>
+  </section>
+  <section class="card">
+    <h3 class="h3 card__title">Ringkasan</h3>
+    <dl class="summary-list">
+      <div><dt>Subtotal</dt><dd><%= fmt.rupiah(r.subtotal) %></dd></div>
+      <div><dt>Diskon</dt><dd><%= Number(r.discount_total) ? `− ${fmt.rupiah(r.discount_total)}` : fmt.rupiah(0) %></dd></div>
+      <div><dt>PPN</dt><dd><%= fmt.rupiah(r.ppn_total) %></dd></div>
+      <div class="summary-list__total"><dt>Total faktur</dt><dd><%= fmt.rupiah(r.total) %></dd></div>
+      <div><dt>Sudah dibayar</dt><dd><%= fmt.rupiah(r.paid_total) %></dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="card receipt-items-card">
+  <h3 class="h3 card__title">Obat diterima (<%= r.items.length %>)</h3>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Obat</th>
+          <th scope="col">Batch / ED</th>
+          <th scope="col" class="num">Jumlah</th>
+          <th scope="col" class="num">Harga</th>
+          <th scope="col" class="num">Diskon</th>
+          <th scope="col" class="num">Pokok / satuan dasar</th>
+          <th scope="col" class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% r.items.forEach((i) => { %>
+          <tr>
+            <td data-label="Obat" class="cell-primary">
+              <a class="cell-link" href="/stok/<%= i.product_id %>">
+                <span class="cell-title"><%= i.product_name %></span>
+                <span class="cell-sub"><%= i.sku %></span>
+              </a>
+            </td>
+            <td data-label="Batch / ED"><span class="cell-value"><span class="mono-strong"><%= i.batch_no %></span><br><span class="text-muted">ED <%= fmt.date(i.expiry_date) %></span></span></td>
+            <td data-label="Jumlah" class="num"><span class="cell-value"><%= fmt.number(i.qty) %> <%= i.unit_name %><% if (i.conversion_qty > 1) { %><br><span class="text-muted"><%= fmt.number(i.qty_base) %> <%= i.base_unit %></span><% } %></span></td>
+            <td data-label="Harga" class="num"><%= fmt.rupiah(i.unit_cost) %>/<%= i.unit_name %></td>
+            <td data-label="Diskon" class="num"><%= pct(i.discount_pct) %></td>
+            <td data-label="Pokok / satuan dasar" class="num"><%= Number(i.cost_per_base_unit).toLocaleString('id-ID', { maximumFractionDigits: 2 }) %>/<%= i.base_unit %></td>
+            <td data-label="Total" class="num"><strong><%= fmt.rupiah(i.line_total) %></strong></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted receipt-items-card__note">PPN <%= pct(r.items[0] ? r.items[0].ppn_pct : 0) %>. Harga pokok = harga × (1 − diskon) × (1 + PPN) ÷ isi satuan.</p>
+</section>

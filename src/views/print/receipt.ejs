@@ -1,0 +1,81 @@
+<%
+  const s = sale;
+  const money = (n) => Math.round(Number(n) || 0).toLocaleString('id-ID');
+  const line = (left, right) => ({ left, right });
+  const isVoid = s.status === 'void';
+%><!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/receipt.css?v=<%= assetVersion %>">
+  <% if (paper === '80') { %><link rel="stylesheet" href="/css/receipt-80.css?v=<%= assetVersion %>"><% } %>
+  <script src="/js/receipt-print.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body class="receipt-page receipt-page--<%= paper %>" data-auto-print="<%= autoPrint ? '1' : '0' %>">
+  <main class="receipt" aria-label="Struk <%= s.invoice_no %>">
+    <% if (reprint) { %><p class="receipt__flag">*** CETAK ULANG ***</p><% } %>
+    <% if (isVoid) { %><p class="receipt__flag receipt__flag--void">*** VOID ***</p><% } %>
+
+    <header class="receipt__head">
+      <p class="receipt__name"><%= profile.name %></p>
+      <% if (profile.address) { %><p><%= profile.address %></p><% } %>
+      <% if (profile.phone) { %><p>Telp/WA <%= profile.phone %></p><% } %>
+      <% if (profile.pharmacist_name) { %><p>Apoteker: <%= profile.pharmacist_name %></p><% } %>
+      <% if (profile.pharmacist_sipa) { %><p>SIPA: <%= profile.pharmacist_sipa %></p><% } %>
+      <% if (receipt.header) { %><p class="receipt__note"><%= receipt.header %></p><% } %>
+    </header>
+
+    <div class="receipt__rule"></div>
+    <dl class="receipt__meta">
+      <div><dt>No</dt><dd><%= s.invoice_no %></dd></div>
+      <div><dt>Tgl</dt><dd><%= fmt.dateTime(s.created_at) %></dd></div>
+      <div><dt>Kasir</dt><dd><%= s.cashier_name %></dd></div>
+      <% if (s.customer_name) { %><div><dt>Plg</dt><dd><%= s.customer_name %><%= s.customer_phone ? ` ${maskPhone(s.customer_phone)}` : '' %></dd></div><% } %>
+    </dl>
+    <div class="receipt__rule"></div>
+
+    <ul class="receipt__items">
+      <% s.items.forEach((i) => { %>
+        <li>
+          <p class="receipt__item-name"><%= i.is_prescription ? '(R/) ' : '' %><%= i.name_snapshot %></p>
+          <p class="receipt__row"><span><%= i.qty %> <%= i.unit_snapshot %> x <%= money(i.unit_price) %></span><span><%= money(Number(i.qty) * Number(i.unit_price)) %></span></p>
+          <% if (Number(i.discount) > 0) { %><p class="receipt__row"><span>&nbsp;&nbsp;Diskon</span><span>-<%= money(i.discount) %></span></p><% } %>
+        </li>
+      <% }) %>
+    </ul>
+    <div class="receipt__rule"></div>
+
+    <%
+      const rows = [line('Subtotal', money(s.subtotal))];
+      if (Number(s.item_discount_total) > 0) rows.push(line('Diskon item', `-${money(s.item_discount_total)}`));
+      if (Number(s.transaction_discount) > 0) rows.push(line('Diskon', `-${money(s.transaction_discount)}`));
+      if (Number(s.service_fee_total) > 0) rows.push(line('Biaya racik/embalase', money(s.service_fee_total)));
+      if (Number(s.rounding) !== 0) rows.push(line('Pembulatan', `${Number(s.rounding) > 0 ? '' : '-'}${money(Math.abs(s.rounding))}`));
+    %>
+    <% rows.forEach((r) => { %><p class="receipt__row"><span><%= r.left %></span><span><%= r.right %></span></p><% }) %>
+    <p class="receipt__row receipt__row--total"><span>TOTAL</span><span><%= money(s.total) %></span></p>
+    <p class="receipt__row"><span><%= paymentLabels[s.payment_method] %><%= s.payment_method === 'qris' && s.payment_confirmation === 'manual' ? ' (statis)' : '' %></span><span><%= money(s.paid_amount) %></span></p>
+    <% if (s.payment_method === 'tunai') { %><p class="receipt__row"><span>Kembali</span><span><%= money(s.change_amount) %></span></p><% } %>
+    <% if (s.payment_ref) { %><p class="receipt__row"><span>Ref</span><span><%= s.payment_ref %></span></p><% } %>
+    <% if (receipt.show_points && Number(s.points_earned) > 0) { %>
+      <p class="receipt__row"><span>Poin didapat</span><span><%= s.points_earned %></span></p>
+    <% } %>
+
+    <% if (isVoid) { %>
+      <div class="receipt__rule"></div>
+      <p class="receipt__note">Dibatalkan <%= fmt.dateTime(s.voided_at) %>: <%= s.void_reason %></p>
+    <% } %>
+
+    <div class="receipt__rule"></div>
+    <% if (receipt.footer) { %><p class="receipt__footer"><%= receipt.footer %></p><% } %>
+  </main>
+
+  <div class="receipt-actions no-print">
+    <%# Setiap cetak lewat tautan ini dicatat (cetakan kedua dst. = CETAK ULANG + log audit). %>
+    <a class="receipt-actions__btn" href="/penjualan/<%= s.id %>/struk"><%= autoPrint || Number(s.print_count) > 0 ? 'Cetak ulang' : 'Cetak' %></a>
+    <a class="receipt-actions__btn receipt-actions__btn--ghost" href="/penjualan/<%= s.id %>">Kembali</a>
+  </div>
+</body>
+</html>

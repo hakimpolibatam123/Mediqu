@@ -1,0 +1,122 @@
+<%
+  const filtered = q || filters.golongan || filters.kategori || filters.lokasi || filters.status !== 'aktif';
+  const baseUnit = (r) => r.units.find((u) => u.is_base) || r.units[0];
+%>
+<div class="page-head">
+  <p class="text-muted">Daftar obat dan alat kesehatan beserta satuan dan harga jualnya.</p>
+  <% if (canManage) { %>
+    <div class="page-head__actions">
+      <a class="btn btn--secondary" href="/obat/import"><%- icon('file-up') %> Import Excel</a>
+      <a class="btn btn--primary" href="/obat/baru"><%- icon('plus') %> Tambah obat</a>
+    </div>
+  <% } %>
+</div>
+
+<form class="filter-bar" method="get" action="/obat" role="search">
+  <div class="search filter-bar__search">
+    <label class="sr-only" for="q">Cari obat</label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="input search__input" id="q" type="search" name="q" value="<%= q %>" placeholder="Cari nama, generik, SKU, atau barcode…" autocomplete="off">
+    <button class="search__filter" type="submit" aria-label="Cari"><%- icon('arrow-right') %></button>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="golongan">Golongan</label>
+    <select class="select" id="golongan" name="golongan" data-autosubmit>
+      <option value="">Semua golongan</option>
+      <% drugClasses.forEach((c) => { %><option value="<%= c.value %>"<%= filters.golongan === c.value ? ' selected' : '' %>><%= c.label %></option><% }) %>
+      <option value="owa"<%= filters.golongan === 'owa' ? ' selected' : '' %>>OWA</option>
+      <option value="prekursor"<%= filters.golongan === 'prekursor' ? ' selected' : '' %>>Prekursor</option>
+      <option value="oot"<%= filters.golongan === 'oot' ? ' selected' : '' %>>OOT</option>
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="kategori">Kategori</label>
+    <select class="select" id="kategori" name="kategori" data-autosubmit>
+      <option value="">Semua kategori</option>
+      <% categories.forEach((c) => { %><option value="<%= c.id %>"<%= String(filters.kategori) === String(c.id) ? ' selected' : '' %>><%= c.name %></option><% }) %>
+    </select>
+  </div>
+  <% if (locations.length) { %>
+    <div class="filter-bar__field">
+      <label class="sr-only" for="lokasi">Lokasi rak</label>
+      <select class="select" id="lokasi" name="lokasi" data-autosubmit>
+        <option value="">Semua rak</option>
+        <% locations.forEach((l) => { %><option value="<%= l %>"<%= filters.lokasi === l ? ' selected' : '' %>><%= l %></option><% }) %>
+      </select>
+    </div>
+  <% } %>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="status">Status</label>
+    <select class="select" id="status" name="status" data-autosubmit>
+      <option value="aktif"<%= filters.status === 'aktif' ? ' selected' : '' %>>Aktif</option>
+      <option value="nonaktif"<%= filters.status === 'nonaktif' ? ' selected' : '' %>>Nonaktif</option>
+      <option value="semua"<%= filters.status === 'semua' ? ' selected' : '' %>>Semua status</option>
+    </select>
+  </div>
+  <% if (filtered) { %><a class="btn btn--ghost btn--compact filter-bar__reset" href="/obat"><%- icon('x', { size: 16 }) %> Reset</a><% } %>
+</form>
+
+<% if (!rows.length) { %>
+  <section class="card empty-state">
+    <span class="empty-state__icon"><%- icon('pill', { size: 28 }) %></span>
+    <h2 class="h3"><%= filtered ? 'Tidak ada obat yang cocok dengan filter.' : 'Belum ada data obat.' %></h2>
+    <% if (!filtered && canManage) { %>
+      <p class="text-muted">Tambahkan satu per satu atau import sekaligus dari file Excel.</p>
+      <div class="state__actions">
+        <a class="btn btn--soft" href="/obat/baru"><%- icon('plus') %> Tambah obat</a>
+        <a class="btn btn--secondary" href="/obat/import"><%- icon('file-up') %> Import Excel</a>
+      </div>
+    <% } %>
+  </section>
+<% } else { %>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Obat</th>
+          <th scope="col">Golongan</th>
+          <th scope="col">Kategori</th>
+          <th scope="col">Satuan &amp; harga</th>
+          <th scope="col">Rak</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach((r) => { const bu = baseUnit(r); %>
+          <tr>
+            <td data-label="Obat" class="cell-primary">
+              <a class="cell-link" href="/obat/<%= r.id %>">
+                <span class="cell-title"><%= r.name %></span>
+                <span class="cell-sub"><%= [r.sku, r.generic_name, r.strength, r.dosage_form].filter(Boolean).join(' · ') %></span>
+              </a>
+            </td>
+            <td data-label="Golongan">
+              <span class="badge-row">
+                <span class="badge badge--<%= r.drug_class %>"><%= drugClassLabels[r.drug_class] %></span>
+                <% if (r.is_owa) { %><span class="badge badge--info">OWA</span><% } %>
+                <% if (r.is_precursor) { %><span class="badge badge--prekursor">Prekursor</span><% } %>
+                <% if (r.is_oot) { %><span class="badge badge--oot">OOT</span><% } %>
+              </span>
+            </td>
+            <td data-label="Kategori"><%= r.category_name || '—' %></td>
+            <td data-label="Satuan &amp; harga">
+              <span class="unit-prices">
+                <% r.units.forEach((u) => { %>
+                  <span><strong><%= fmt.rupiah(u.sell_price) %></strong> / <%= u.unit_name %><% if (!u.is_base) { %> <span class="text-muted">(<%= fmt.number(u.conversion_qty) %> <%= bu ? bu.unit_name : '' %>)</span><% } %></span>
+                <% }) %>
+              </span>
+              <% if (canManage && bu && r.latest_cost !== null && Number(bu.sell_price) < Number(r.latest_cost)) { %>
+                <span class="badge badge--warning" title="Harga pokok batch terbaru <%= fmt.rupiah(Math.ceil(r.latest_cost)) %>/<%= bu.unit_name %>"><%- icon('triangle-alert', { size: 14 }) %> Di bawah harga pokok</span>
+              <% } %>
+            </td>
+            <td data-label="Rak"><%= r.location || '—' %></td>
+            <td data-label="Status">
+              <span class="badge <%= r.is_active ? 'badge--success' : 'badge--neutral' %>"><%= r.is_active ? 'Aktif' : 'Nonaktif' %></span>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination') %>
+<% } %>

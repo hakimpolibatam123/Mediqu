@@ -1,0 +1,93 @@
+<%
+  const diffClass = (d) => (d === null || d === undefined ? '' : Number(d) === 0 ? 'text-success' : 'text-danger');
+  const signed = (d) => (Number(d) > 0 ? `+${fmt.rupiah(d)}` : fmt.rupiah(d));
+%>
+<div class="page-head">
+  <p class="text-muted">Buka shift dengan modal awal, tutup dengan menghitung uang fisik di laci. Sistem menghitung kas seharusnya dan selisihnya.</p>
+  <a class="btn btn--primary" href="/kasir"><%- icon('shopping-cart') %> <%= open ? 'Ke kasir' : 'Buka kasir' %></a>
+</div>
+
+<% if (open) { %>
+  <section class="card shift-current" aria-labelledby="shift-current-title">
+    <div class="card__head">
+      <div>
+        <h2 class="h3" id="shift-current-title">Shift Anda sedang terbuka</h2>
+        <p class="text-muted">Dibuka <%= fmt.dateTime(open.opened_at) %> · <%= fmt.number(summary.completedCount) %> transaksi</p>
+      </div>
+      <a class="btn btn--secondary btn--compact" href="/kasir/shift/<%= open.id %>"><%- icon('file-text', { size: 16 }) %> Rincian</a>
+    </div>
+
+    <dl class="summary-list summary-list--wide">
+      <div><dt>Modal awal</dt><dd><%= fmt.rupiah(open.opening_cash) %></dd></div>
+      <div><dt>Penjualan tunai</dt><dd>+ <%= fmt.rupiah(summary.cashSales) %></dd></div>
+      <div><dt>Void tunai</dt><dd>− <%= fmt.rupiah(summary.cashVoids) %></dd></div>
+      <div><dt>Biaya dari laci</dt><dd>− <%= fmt.rupiah(summary.drawerExpenses) %></dd></div>
+      <div class="summary-list__total"><dt>Kas seharusnya</dt><dd><%= fmt.rupiah(summary.expectedCash) %></dd></div>
+    </dl>
+
+    <form class="form shift-close" method="post" action="/kasir/shift/tutup" data-once
+      data-confirm="Tutup shift sekarang? Setelah ditutup, Anda perlu membuka shift baru untuk bertransaksi." novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="counted_cash">Uang fisik di laci <span class="required" aria-hidden="true">*</span></label>
+          <div class="input-affix">
+            <span class="input-affix__text">Rp</span>
+            <input class="input input--money<%= errors.counted_cash ? ' is-invalid' : '' %>" id="counted_cash" name="counted_cash" type="text"
+              inputmode="numeric" autocomplete="off" value="<%= values.counted_cash || '' %>" data-expected="<%= summary.expectedCash %>"
+              <% if (errors.counted_cash) { %>aria-invalid="true" aria-describedby="counted_cash-error"<% } %>>
+          </div>
+          <% if (errors.counted_cash) { %><p class="field__error" id="counted_cash-error"><%= errors.counted_cash %></p><% } %>
+          <p class="field__hint">Hitung semua uang tunai di laci, termasuk modal awal.</p>
+        </div>
+        <div class="field">
+          <label class="label" for="note">Catatan</label>
+          <input class="input" id="note" name="note" type="text" maxlength="255" value="<%= values.note || '' %>" placeholder="Misal: alasan selisih">
+        </div>
+      </div>
+      <div class="form__actions">
+        <button class="btn btn--danger" type="submit"><%- icon('lock') %> Tutup shift</button>
+      </div>
+    </form>
+  </section>
+<% } %>
+
+<section class="section" aria-labelledby="shift-history-title">
+  <h2 class="h3 section__title" id="shift-history-title"><%= seeAll ? 'Riwayat shift' : 'Riwayat shift saya' %></h2>
+  <% if (!rows.length) { %>
+    <section class="card empty-state">
+      <span class="empty-state__icon"><%- icon('clock', { size: 28 }) %></span>
+      <h3 class="h3">Belum ada shift.</h3>
+    </section>
+  <% } else { %>
+    <div class="table-wrap table-wrap--cards">
+      <table class="table table--cards">
+        <thead>
+          <tr>
+            <th scope="col">Dibuka</th>
+            <% if (seeAll) { %><th scope="col">Kasir</th><% } %>
+            <th scope="col">Ditutup</th>
+            <th scope="col" class="num">Transaksi</th>
+            <th scope="col" class="num">Penjualan</th>
+            <th scope="col" class="num">Selisih kas</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((s) => { %>
+            <tr>
+              <td data-label="Dibuka" class="cell-primary"><a class="cell-link" href="/kasir/shift/<%= s.id %>"><span class="cell-title"><%= fmt.dateTime(s.opened_at) %></span></a></td>
+              <% if (seeAll) { %><td data-label="Kasir"><%= s.user_name %></td><% } %>
+              <td data-label="Ditutup"><%= s.closed_at ? fmt.dateTime(s.closed_at) : '—' %></td>
+              <td data-label="Transaksi" class="num"><%= fmt.number(s.trx_count) %></td>
+              <td data-label="Penjualan" class="num"><%= fmt.rupiah(s.net_sales) %></td>
+              <td data-label="Selisih kas" class="num"><span class="<%= diffClass(s.difference) %>"><%= s.difference === null ? '—' : signed(s.difference) %></span></td>
+              <td data-label="Status"><span class="badge <%= s.status === 'open' ? 'badge--info' : 'badge--neutral' %>"><%= s.status === 'open' ? 'Terbuka' : 'Ditutup' %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <%- include('../../partials/pagination') %>
+  <% } %>
+</section>

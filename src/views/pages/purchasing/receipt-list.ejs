@@ -1,0 +1,78 @@
+<%
+  const filtered = q || filters.supplier || filters.dari || filters.sampai;
+  const payLabels = { unpaid: ['Belum dibayar', 'badge--warning'], partial: ['Dibayar sebagian', 'badge--info'], paid: ['Lunas', 'badge--success'] };
+%>
+<div class="page-head">
+  <p class="text-muted">Faktur barang masuk dari supplier. Setiap penerimaan menambah stok per batch.</p>
+  <a class="btn btn--primary" href="/pengadaan/penerimaan/baru"><%- icon('package-plus') %> Terima barang</a>
+</div>
+
+<form class="filter-bar" method="get" action="/pengadaan/penerimaan" role="search">
+  <div class="search filter-bar__search">
+    <label class="sr-only" for="q">Cari nomor</label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="input search__input" id="q" type="search" name="q" value="<%= q %>" placeholder="Cari nomor penerimaan atau faktur…" autocomplete="off">
+    <button class="search__filter" type="submit" aria-label="Cari"><%- icon('arrow-right') %></button>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="supplier">Supplier</label>
+    <select class="select" id="supplier" name="supplier" data-autosubmit>
+      <option value="">Semua supplier</option>
+      <% suppliers.forEach((s) => { %><option value="<%= s.id %>"<%= String(filters.supplier) === String(s.id) ? ' selected' : '' %>><%= s.name %></option><% }) %>
+    </select>
+  </div>
+  <div class="filter-bar__field filter-bar__dates">
+    <label class="sr-only" for="dari">Dari tanggal</label>
+    <input class="input" id="dari" type="date" name="dari" value="<%= filters.dari %>" data-autosubmit>
+    <span class="text-muted">s.d.</span>
+    <label class="sr-only" for="sampai">Sampai tanggal</label>
+    <input class="input" id="sampai" type="date" name="sampai" value="<%= filters.sampai %>" data-autosubmit>
+  </div>
+  <% if (filtered) { %><a class="btn btn--ghost btn--compact filter-bar__reset" href="/pengadaan/penerimaan"><%- icon('x', { size: 16 }) %> Reset</a><% } %>
+</form>
+
+<% if (!rows.length) { %>
+  <section class="card empty-state">
+    <span class="empty-state__icon"><%- icon('package-check', { size: 28 }) %></span>
+    <h2 class="h3"><%= filtered ? 'Tidak ada penerimaan yang cocok dengan filter.' : 'Belum ada penerimaan barang.' %></h2>
+    <% if (!filtered) { %>
+      <p class="text-muted">Catat faktur dari supplier untuk menambah stok obat.</p>
+      <a class="btn btn--soft" href="/pengadaan/penerimaan/baru"><%- icon('package-plus') %> Terima barang</a>
+    <% } %>
+  </section>
+<% } else { %>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Nomor</th>
+          <th scope="col">Supplier</th>
+          <th scope="col">Tgl. terima</th>
+          <th scope="col">Jatuh tempo</th>
+          <th scope="col" class="num">Item</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Pembayaran</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach((r) => { const pay = payLabels[r.payment_status]; %>
+          <tr>
+            <td data-label="Nomor" class="cell-primary">
+              <a class="cell-link" href="/pengadaan/penerimaan/<%= r.id %>">
+                <span class="cell-title mono-strong"><%= r.receipt_no %></span>
+                <span class="cell-sub">Faktur <%= r.invoice_no %> · <%= fmt.date(r.invoice_date) %></span>
+              </a>
+            </td>
+            <td data-label="Supplier"><%= r.supplier_name %></td>
+            <td data-label="Tgl. terima"><%= fmt.date(r.received_date) %></td>
+            <td data-label="Jatuh tempo"><%= r.due_date ? fmt.date(r.due_date) : '—' %></td>
+            <td data-label="Item" class="num"><%= fmt.number(r.item_count) %></td>
+            <td data-label="Total" class="num"><strong><%= fmt.rupiah(r.total) %></strong></td>
+            <td data-label="Pembayaran"><span class="badge <%= pay[1] %>"><%= pay[0] %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination') %>
+<% } %>

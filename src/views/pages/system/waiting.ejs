@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <%- include('../../partials/head', { title: 'Menunggu database', csrfToken: '' }) %>
+  <meta http-equiv="refresh" content="5">
+</head>
+<body class="layout-auth">
+  <main id="main" class="auth">
+    <div class="auth__inner">
+      <div class="auth__brand"><%- include('../../partials/brand', { brandClass: 'brand--lg', currentUser: null }) %></div>
+      <section class="card state" aria-labelledby="wait-title">
+        <span class="state__icon state__icon--warning"><%- icon('database-zap', { size: 28 }) %></span>
+        <h1 class="h1" id="wait-title">Menunggu database…</h1>
+        <% if (status === 'error') { %>
+          <p class="text-muted state__text">Database tersambung, tetapi gagal disiapkan. Detail kesalahan tercatat di <code>logs/app.log</code>. Aplikasi terus mencoba lagi.</p>
+        <% } else { %>
+          <p class="text-muted state__text">Pastikan MySQL di XAMPP sudah dijalankan.</p>
+        <% } %>
+        <ol class="steps">
+          <li>Buka <strong>XAMPP Control Panel</strong>.</li>
+          <li>Klik <strong>Start</strong> pada baris <strong>MySQL</strong>.</li>
+          <li>Halaman ini terbuka sendiri setelah database siap.</li>
+        </ol>
+        <p class="waiting"><span class="spinner" aria-hidden="true"></span> Mencoba menyambung ulang setiap 5 detik…</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

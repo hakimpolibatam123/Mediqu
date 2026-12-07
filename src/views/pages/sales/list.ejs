@@ -1,0 +1,96 @@
+<%
+  const filtered = q || filters.metode || filters.status || filters.kasir;
+%>
+<div class="page-head">
+  <p class="text-muted"><%= supervisor ? 'Semua transaksi penjualan.' : 'Transaksi penjualan Anda.' %> Default menampilkan hari ini.</p>
+  <a class="btn btn--primary" href="/kasir"><%- icon('shopping-cart') %> Ke kasir</a>
+</div>
+
+<form class="filter-bar" method="get" action="/penjualan" role="search">
+  <div class="search filter-bar__search">
+    <label class="sr-only" for="q">Cari transaksi</label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="input search__input" id="q" type="search" name="q" value="<%= q %>" placeholder="No. transaksi, nama pelanggan, atau no. referensi…" autocomplete="off">
+    <button class="search__filter" type="submit" aria-label="Cari"><%- icon('arrow-right') %></button>
+  </div>
+  <div class="filter-bar__field filter-bar__dates">
+    <label class="sr-only" for="dari">Dari tanggal</label>
+    <input class="input" id="dari" type="date" name="dari" value="<%= filters.dari %>" data-autosubmit>
+    <span class="text-muted">s.d.</span>
+    <label class="sr-only" for="sampai">Sampai tanggal</label>
+    <input class="input" id="sampai" type="date" name="sampai" value="<%= filters.sampai %>" data-autosubmit>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="metode">Metode bayar</label>
+    <select class="select" id="metode" name="metode" data-autosubmit>
+      <option value="">Semua metode</option>
+      <% Object.entries(paymentLabels).forEach(([v, l]) => { %><option value="<%= v %>"<%= filters.metode === v ? ' selected' : '' %>><%= l %></option><% }) %>
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="status">Status</label>
+    <select class="select" id="status" name="status" data-autosubmit>
+      <option value="">Semua status</option>
+      <option value="completed"<%= filters.status === 'completed' ? ' selected' : '' %>>Selesai</option>
+      <option value="void"<%= filters.status === 'void' ? ' selected' : '' %>>Void</option>
+    </select>
+  </div>
+  <% if (supervisor) { %>
+    <div class="filter-bar__field">
+      <label class="sr-only" for="kasir">Kasir</label>
+      <select class="select" id="kasir" name="kasir" data-autosubmit>
+        <option value="">Semua kasir</option>
+        <% cashiers.forEach((c) => { %><option value="<%= c.id %>"<%= String(filters.kasir) === String(c.id) ? ' selected' : '' %>><%= c.name %></option><% }) %>
+      </select>
+    </div>
+  <% } %>
+  <% if (filtered) { %><a class="btn btn--ghost btn--compact filter-bar__reset" href="/penjualan"><%- icon('x', { size: 16 }) %> Reset</a><% } %>
+</form>
+
+<div class="stat-grid stat-grid--3">
+  <div class="stat"><p class="stat__label">Transaksi selesai</p><p class="stat__value"><%= fmt.number(summary.completed) %></p></div>
+  <div class="stat"><p class="stat__label">Total penjualan</p><p class="stat__value stat__value--text"><%= fmt.rupiah(summary.amount) %></p></div>
+  <div class="stat"><p class="stat__label">Void</p><p class="stat__value<%= summary.voided ? ' text-danger' : '' %>"><%= fmt.number(summary.voided) %></p></div>
+</div>
+
+<% if (!rows.length) { %>
+  <section class="card empty-state">
+    <span class="empty-state__icon"><%- icon('receipt', { size: 28 }) %></span>
+    <h2 class="h3">Tidak ada transaksi pada periode / filter ini.</h2>
+  </section>
+<% } else { %>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">No. transaksi</th>
+          <th scope="col">Waktu</th>
+          <% if (supervisor) { %><th scope="col">Kasir</th><% } %>
+          <th scope="col">Pelanggan</th>
+          <th scope="col" class="num">Item</th>
+          <th scope="col">Metode</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach((r) => { %>
+          <tr class="<%= r.status === 'void' ? 'is-muted-row' : '' %>">
+            <td data-label="No. transaksi" class="cell-primary">
+              <a class="cell-link" href="/penjualan/<%= r.id %>">
+                <span class="cell-title mono-strong"><%= r.invoice_no %></span>              </a>
+            </td>
+            <td data-label="Waktu"><%= fmt.dateTime(r.created_at) %></td>
+            <% if (supervisor) { %><td data-label="Kasir"><%= r.cashier_name %></td><% } %>
+            <td data-label="Pelanggan"><%= r.customer_name || '—' %></td>
+            <td data-label="Item" class="num"><%= fmt.number(r.item_count) %></td>
+            <td data-label="Metode"><%= paymentLabels[r.payment_method] %><%= r.payment_confirmation === 'manual' ? ' (statis)' : '' %></td>
+            <td data-label="Total" class="num"><strong><%= fmt.rupiah(r.total) %></strong></td>
+            <td data-label="Status"><span class="badge <%= r.status === 'void' ? 'badge--danger' : 'badge--success' %>"><%= r.status === 'void' ? 'Void' : 'Selesai' %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination') %>
+<% } %>

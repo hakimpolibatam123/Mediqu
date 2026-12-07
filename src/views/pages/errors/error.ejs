@@ -1,0 +1,17 @@
+<%
+  const stateIcon = status === 403 ? 'shield-x' : status === 404 ? 'compass' : status === 429 ? 'hourglass' : 'circle-alert';
+  const tone = status >= 500 ? 'danger' : status === 403 ? 'danger' : 'primary';
+%>
+<section class="card state" aria-labelledby="error-title">
+  <span class="state__icon state__icon--<%= tone %>"><%- icon(stateIcon, { size: 28 }) %></span>
+  <p class="state__code">Kode <%= status %></p>
+  <h2 class="h1" id="error-title"><%= title %></h2>
+  <p class="text-muted state__text"><%= message %></p>
+  <div class="state__actions">
+    <% if (locals.currentUser) { %>
+      <a class="btn btn--primary" href="/"><%- icon('layout-dashboard') %> Kembali ke Dashboard</a>
+    <% } else { %>
+      <a class="btn btn--primary" href="/login">Ke halaman masuk</a>
+    <% } %>
+  </div>
+</section>

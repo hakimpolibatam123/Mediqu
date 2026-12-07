@@ -1,0 +1,93 @@
+<%
+  const total = items.length;
+  const unitsText = (d) => d.units.map((u) => `${fmt.rupiah(u.sell_price)}/${u.unit_name}${u.conversion_qty > 1 ? ` (${fmt.number(u.conversion_qty)})` : ''}`).join(' · ');
+  const warned = items.filter((i) => i.data && !i.errors.length && i.warnings.length).length;
+%>
+<a class="back-link" href="/obat/import"><%- icon('arrow-left', { size: 16 }) %> Kembali ke import</a>
+
+<div class="page-head">
+  <div>
+    <h2 class="h2">Pratinjau import</h2>
+    <p class="text-muted">File: <strong><%= fileName %></strong> · <%= fmt.number(total) %> baris data</p>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--3">
+  <div class="stat"><p class="stat__label">Total baris</p><p class="stat__value"><%= fmt.number(total) %></p></div>
+  <div class="stat"><p class="stat__label">Siap diimport</p><p class="stat__value text-success"><%= fmt.number(validCount) %></p></div>
+  <div class="stat"><p class="stat__label">Bermasalah</p><p class="stat__value<%= errorCount ? ' text-danger' : '' %>"><%= fmt.number(errorCount) %></p></div>
+</div>
+
+<% if (validCount) { %>
+  <section class="card import-confirm">
+    <div>
+      <h3 class="h3"><%= errorCount ? `Import ${fmt.number(validCount)} obat yang valid?` : `Semua ${fmt.number(validCount)} baris valid.` %></h3>
+      <p class="text-muted">
+        <%= errorCount ? `${fmt.number(errorCount)} baris bermasalah akan dilewati. Perbaiki di file lalu import ulang baris tersebut.` : 'Data siap disimpan.' %>
+        <%= warned ? `${fmt.number(warned)} baris punya catatan (lihat kolom Catatan).` : '' %>
+      </p>
+    </div>
+    <div class="import-confirm__actions">
+      <form method="post" action="/obat/import/batal">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--secondary" type="submit">Batal</button>
+      </form>
+      <form method="post" action="/obat/import/konfirmasi" data-once>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--primary" type="submit"><%- icon('check', { size: 18 }) %> Import <%= fmt.number(validCount) %> obat</button>
+      </form>
+    </div>
+  </section>
+<% } else { %>
+  <div class="alert alert--danger" role="alert">
+    <%- icon('circle-alert') %>
+    <p>Tidak ada baris yang valid. Perbaiki file sesuai daftar masalah di bawah, lalu <a class="link" href="/obat/import">unggah ulang</a>.</p>
+  </div>
+<% } %>
+
+<% if (invalid.length) { %>
+  <section class="card import-section">
+    <h3 class="h3 card__title"><%- icon('circle-alert', { size: 18 }) %> Baris bermasalah<% if (errorCount > invalid.length) { %> <span class="text-muted">(menampilkan <%= fmt.number(invalid.length) %> dari <%= fmt.number(errorCount) %>)</span><% } %></h3>
+    <div class="table-wrap table-wrap--cards">
+      <table class="table table--cards table--import">
+        <thead><tr><th scope="col">Baris</th><th scope="col">Nama dagang</th><th scope="col">Masalah</th></tr></thead>
+        <tbody>
+          <% invalid.forEach((it) => { %>
+            <tr class="is-error-row">
+              <td data-label="Baris" class="num"><%= it.rowNumber %></td>
+              <td data-label="Nama dagang"><%= it.values.name || '—' %></td>
+              <td data-label="Masalah">
+                <ul class="issue-list"><% it.errors.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% } %>
+
+<% if (valid.length) { %>
+  <section class="card import-section">
+    <h3 class="h3 card__title">Baris valid<% if (validCount > valid.length) { %> <span class="text-muted">(menampilkan <%= fmt.number(valid.length) %> dari <%= fmt.number(validCount) %>)</span><% } %></h3>
+    <div class="table-wrap table-wrap--cards">
+      <table class="table table--cards table--import">
+        <thead><tr><th scope="col">Baris</th><th scope="col">Obat</th><th scope="col">Golongan</th><th scope="col">Satuan &amp; harga</th><th scope="col">Catatan</th></tr></thead>
+        <tbody>
+          <% valid.forEach((it) => { const d = it.data; %>
+            <tr>
+              <td data-label="Baris" class="num"><%= it.rowNumber %></td>
+              <td data-label="Obat" class="cell-primary">
+                <span class="cell-title"><%= d.name %></span>
+                <span class="cell-sub"><%= [d.sku || 'SKU otomatis', d.generic_name, d.strength].filter(Boolean).join(' · ') %></span>
+              </td>
+              <td data-label="Golongan"><span class="badge badge--<%= d.drug_class %>"><%= drugClassLabels[d.drug_class] %></span></td>
+              <td data-label="Satuan &amp; harga"><%= unitsText(d) %></td>
+              <td data-label="Catatan"><%= it.warnings.length ? it.warnings.join('; ') : '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% } %>

@@ -1,0 +1,148 @@
+<a class="back-link" href="/pengadaan/penerimaan"><%- icon('arrow-left', { size: 16 }) %> Kembali ke daftar penerimaan</a>
+
+<form class="form receipt-form" id="receipt-form" action="/pengadaan/penerimaan" method="post" novalidate
+  data-ppn="<%= defaults.ppnPct %>" data-today="<%= defaults.today %>" data-max-items="<%= defaults.maxItems %>"
+  data-short-expiry-months="<%= defaults.shortExpiryMonths %>">
+
+  <div class="page-head">
+    <div>
+      <h2 class="h2">Terima barang</h2>
+      <p class="text-muted">Catat faktur dari supplier. Setiap baris obat menjadi batch baru dan stok langsung bertambah.</p>
+    </div>
+  </div>
+
+  <div class="alert alert--danger" role="alert" data-form-error hidden><%- icon('circle-alert') %><p></p></div>
+
+  <% if (!suppliers.length) { %>
+    <div class="alert alert--warning"><%- icon('triangle-alert') %><p>Belum ada supplier aktif. <a class="link" href="/supplier/baru">Tambah supplier</a> terlebih dahulu.</p></div>
+  <% } %>
+
+  <section class="card form-section">
+    <h3 class="h3 form-section__title">Faktur</h3>
+    <div class="form-grid form-grid--3">
+      <div class="field field--span2">
+        <label class="label" for="f-supplier_id">Supplier <span class="required" aria-hidden="true">*</span></label>
+        <select class="select" id="f-supplier_id" name="supplier_id" required data-field="supplier_id">
+          <option value="">— Pilih supplier —</option>
+          <% suppliers.forEach((s) => { %><option value="<%= s.id %>" data-term="<%= s.payment_term_days %>"><%= s.name %></option><% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="f-invoice_no">Nomor faktur <span class="required" aria-hidden="true">*</span></label>
+        <input class="input input--mono" id="f-invoice_no" name="invoice_no" type="text" maxlength="50" required autocomplete="off" data-field="invoice_no">
+      </div>
+      <div class="field">
+        <label class="label" for="f-invoice_date">Tanggal faktur <span class="required" aria-hidden="true">*</span></label>
+        <input class="input" id="f-invoice_date" name="invoice_date" type="date" max="<%= defaults.today %>" value="<%= defaults.today %>" required data-field="invoice_date">
+      </div>
+      <div class="field">
+        <label class="label" for="f-received_date">Tanggal terima <span class="required" aria-hidden="true">*</span></label>
+        <input class="input" id="f-received_date" name="received_date" type="date" max="<%= defaults.today %>" value="<%= defaults.today %>" required data-field="received_date">
+      </div>
+      <div class="field">
+        <label class="label" for="f-due_date">Jatuh tempo</label>
+        <input class="input" id="f-due_date" name="due_date" type="date" data-field="due_date" aria-describedby="f-due_date-hint">
+        <p class="field__hint" id="f-due_date-hint" data-due-hint>Otomatis dari termin supplier.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="f-ppn_pct">PPN</label>
+        <div class="input-affix input-affix--suffix">
+          <input class="input" id="f-ppn_pct" name="ppn_pct" type="text" inputmode="decimal" value="<%= defaults.ppnPct %>" data-field="ppn_pct">
+          <span class="input-affix__text">%</span>
+        </div>
+        <p class="field__hint">Berlaku untuk semua baris faktur ini.</p>
+      </div>
+      <div class="field field--span2">
+        <label class="label" for="f-notes">Catatan</label>
+        <input class="input" id="f-notes" name="notes" type="text" maxlength="255" data-field="notes">
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-section">
+    <div class="form-section__head">
+      <h3 class="h3 form-section__title">Obat yang diterima</h3>
+      <p class="text-muted">Cari nama obat atau scan barcode. Nomor batch dan tanggal kedaluwarsa wajib diisi sesuai kemasan.</p>
+    </div>
+
+    <div class="combobox" data-product-search>
+      <label class="sr-only" for="product-search">Cari obat</label>
+      <div class="search">
+        <span class="search__icon"><%- icon('scan-barcode') %></span>
+        <input class="input search__input" id="product-search" type="search" placeholder="Cari nama obat, SKU, atau scan barcode…"
+          autocomplete="off" role="combobox" aria-expanded="false" aria-controls="product-results" aria-autocomplete="list">
+      </div>
+      <ul class="combobox__list" id="product-results" role="listbox" hidden></ul>
+      <p class="field__hint" data-search-status aria-live="polite"></p>
+    </div>
+
+    <div class="receipt-items" data-items>
+      <div class="empty-state empty-state--inline" data-items-empty>
+        <span class="empty-state__icon"><%- icon('package-plus', { size: 28 }) %></span>
+        <p class="text-muted">Belum ada obat. Cari atau scan obat di atas untuk menambahkan baris.</p>
+      </div>
+    </div>
+    <p class="field__error" data-items-error hidden></p>
+  </section>
+
+  <section class="card form-section receipt-summary">
+    <dl class="summary-list">
+      <div><dt>Subtotal</dt><dd data-sum="subtotal">Rp 0</dd></div>
+      <div><dt>Diskon</dt><dd data-sum="discount">Rp 0</dd></div>
+      <div><dt>PPN</dt><dd data-sum="ppn">Rp 0</dd></div>
+      <div class="summary-list__total"><dt>Total faktur</dt><dd data-sum="total">Rp 0</dd></div>
+    </dl>
+  </section>
+
+  <div class="form__actions form__actions--sticky">
+    <button class="btn btn--primary" type="submit" data-submit><%- icon('check', { size: 18 }) %> Simpan penerimaan</button>
+    <a class="btn btn--secondary" href="/pengadaan/penerimaan">Batal</a>
+    <span class="form__actions-note text-muted" data-item-count>0 baris</span>
+  </div>
+</form>
+
+<template id="receipt-row-template">
+  <article class="receipt-row" data-row>
+    <header class="receipt-row__head">
+      <div class="receipt-row__title">
+        <span class="receipt-row__no" data-row-no></span>
+        <div>
+          <strong data-row-name></strong>
+          <span class="cell-sub" data-row-meta></span>
+        </div>
+      </div>
+      <button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-row-remove aria-label="Hapus baris"><%- icon('trash-2', { size: 16 }) %></button>
+    </header>
+    <div class="receipt-row__fields">
+      <div class="field">
+        <label class="label">Satuan beli</label>
+        <select class="select" data-item="unit_id"></select>
+      </div>
+      <div class="field">
+        <label class="label">Jumlah</label>
+        <input class="input" type="text" inputmode="numeric" data-item="qty" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="label">Harga beli / satuan</label>
+        <div class="input-affix"><span class="input-affix__text">Rp</span><input class="input" type="text" inputmode="numeric" data-item="unit_cost" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label class="label">Diskon</label>
+        <div class="input-affix input-affix--suffix"><input class="input" type="text" inputmode="decimal" data-item="discount_pct" value="0" autocomplete="off"><span class="input-affix__text">%</span></div>
+      </div>
+      <div class="field">
+        <label class="label">No. batch</label>
+        <input class="input input--mono" type="text" maxlength="50" data-item="batch_no" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="label">Tgl. kedaluwarsa</label>
+        <input class="input" type="date" data-item="expiry_date">
+      </div>
+    </div>
+    <footer class="receipt-row__foot">
+      <span class="text-muted" data-row-calc></span>
+      <strong data-row-total>Rp 0</strong>
+    </footer>
+    <ul class="receipt-row__warnings" data-row-warnings hidden></ul>
+  </article>
+</template>

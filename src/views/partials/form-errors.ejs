@@ -1,0 +1,7 @@
+<% const errorCount = Object.keys(locals.errors || {}).length; %>
+<% if (errorCount) { %>
+  <div class="alert alert--danger" role="alert">
+    <%- icon('circle-alert') %>
+    <p><%= errors._form || `Periksa kembali ${errorCount} isian yang ditandai merah.` %></p>
+  </div>
+<% } %>

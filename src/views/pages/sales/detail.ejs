@@ -1,0 +1,130 @@
+<%
+  const s = sale;
+  const isVoid = s.status === 'void';
+  const cost = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+%>
+<a class="back-link" href="/penjualan"><%- icon('arrow-left', { size: 16 }) %> Kembali ke riwayat penjualan</a>
+
+<div class="page-head page-head--detail">
+  <div>
+    <h2 class="h2 mono-strong"><%= s.invoice_no %></h2>
+    <p class="text-muted"><%= fmt.dateTime(s.created_at) %> · Kasir <%= s.cashier_name %></p>
+    <div class="badge-row">
+      <span class="badge <%= isVoid ? 'badge--danger' : 'badge--success' %>"><%= isVoid ? 'Void' : 'Selesai' %></span>
+      <span class="badge badge--neutral"><%= paymentLabels[s.payment_method] %><%= s.payment_confirmation === 'manual' ? ' · konfirmasi manual' : '' %></span>
+      <% if (Number(s.print_count) > 0) { %><span class="badge badge--neutral">Dicetak <%= s.print_count %>×</span><% } %>
+    </div>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--secondary" href="/penjualan/<%= s.id %>/struk?cetak=0" target="_blank" rel="noopener"><%- icon('eye', { size: 18 }) %> Lihat struk</a>
+    <a class="btn btn--primary" href="/penjualan/<%= s.id %>/struk" target="_blank" rel="noopener"><%- icon('printer', { size: 18 }) %> <%= Number(s.print_count) > 0 ? 'Cetak ulang' : 'Cetak struk' %></a>
+    <% if (canVoid) { %>
+      <button class="btn btn--danger" type="button" data-modal-open="void-modal"><%- icon('ban', { size: 18 }) %> Void</button>
+    <% } %>
+  </div>
+</div>
+
+<% if (isVoid) { %>
+  <div class="alert alert--danger"><%- icon('ban') %>
+    <p>Di-void <%= fmt.dateTime(s.voided_at) %> oleh <%= s.void_requested_by_name || '—' %>, disetujui <%= s.voided_by_name || '—' %>. Alasan: <%= s.void_reason %>. Stok sudah dikembalikan ke batch asal.<% if (s.payment_method === 'qris' && s.payment_confirmation === 'otomatis') { %> Pengembalian dana QRIS dilakukan manual lewat dashboard Midtrans.<% } %></p>
+  </div>
+<% } else if (supervisor && !canVoid) { %>
+  <p class="field__hint">Void hanya bisa dilakukan pada hari yang sama dengan transaksi.</p>
+<% } %>
+
+<div class="detail-grid">
+  <section class="card">
+    <h3 class="h3 card__title">Ringkasan</h3>
+    <dl class="summary-list">
+      <div><dt>Subtotal</dt><dd><%= fmt.rupiah(s.subtotal) %></dd></div>
+      <% if (Number(s.item_discount_total)) { %><div><dt>Diskon item</dt><dd>− <%= fmt.rupiah(s.item_discount_total) %></dd></div><% } %>
+      <% if (Number(s.transaction_discount)) { %><div><dt>Diskon transaksi<%= s.discount_approver_name ? ` (disetujui ${s.discount_approver_name})` : '' %></dt><dd>− <%= fmt.rupiah(s.transaction_discount) %></dd></div><% } %>
+      <% if (Number(s.service_fee_total)) { %><div><dt>Biaya racik/embalase</dt><dd><%= fmt.rupiah(s.service_fee_total) %></dd></div><% } %>
+      <% if (Number(s.rounding)) { %><div><dt>Pembulatan tunai</dt><dd><%= fmt.rupiah(s.rounding) %></dd></div><% } %>
+      <div class="summary-list__total"><dt>Total</dt><dd><%= fmt.rupiah(s.total) %></dd></div>
+      <div><dt>Dibayar (<%= paymentLabels[s.payment_method] %>)</dt><dd><%= fmt.rupiah(s.paid_amount) %></dd></div>
+      <% if (s.payment_method === 'tunai') { %><div><dt>Kembalian</dt><dd><%= fmt.rupiah(s.change_amount) %></dd></div><% } %>
+      <% if (s.payment_ref) { %><div><dt>No. referensi</dt><dd class="mono"><%= s.payment_ref %></dd></div><% } %>
+    </dl>
+  </section>
+  <section class="card">
+    <h3 class="h3 card__title">Info transaksi</h3>
+    <dl class="info-list">
+      <div><dt>Pelanggan</dt><dd><%= s.customer_name || '—' %></dd></div>
+      <div><dt>Kasir</dt><dd><%= s.cashier_name %></dd></div>
+      <div><dt>Shift dibuka</dt><dd><%= fmt.dateTime(s.shift_opened_at) %></dd></div>
+      <% if (supervisor && !isVoid) { %>
+        <div><dt>Harga pokok (HPP)</dt><dd>Rp <%= cost(s.cost_total) %></dd></div>
+        <div><dt>Laba kotor</dt><dd><%= fmt.rupiah(Number(s.total) - Number(s.cost_total)) %></dd></div>
+      <% } %>
+    </dl>
+  </section>
+</div>
+
+<section class="card section">
+  <h3 class="h3 card__title">Item (<%= s.items.length %>)</h3>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Obat</th>
+          <th scope="col" class="num">Jumlah</th>
+          <th scope="col" class="num">Harga</th>
+          <th scope="col" class="num">Diskon</th>
+          <th scope="col" class="num">Total</th>
+          <% if (supervisor) { %><th scope="col">Batch (FEFO)</th><% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% s.items.forEach((i) => { %>
+          <tr>
+            <td data-label="Obat" class="cell-primary">
+              <span class="cell-title"><%= i.is_prescription ? '(R/) ' : '' %><%= i.name_snapshot %></span>
+              <span class="cell-sub"><%= i.sku || '' %><%= i.approved_by_name ? ` · OWA disetujui ${i.approved_by_name}` : '' %></span>
+            </td>
+            <td data-label="Jumlah" class="num"><span class="cell-value"><%= fmt.number(i.qty) %> <%= i.unit_snapshot %><% if (Number(i.conversion_qty) > 1) { %><br><span class="text-muted"><%= fmt.number(i.qty_base) %> <%= i.base_unit || '' %></span><% } %></span></td>
+            <td data-label="Harga" class="num"><%= fmt.rupiah(i.unit_price) %></td>
+            <td data-label="Diskon" class="num"><%= Number(i.discount) ? `− ${fmt.rupiah(i.discount)}` : '—' %></td>
+            <td data-label="Total" class="num"><strong><%= fmt.rupiah(i.line_total) %></strong></td>
+            <% if (supervisor) { %>
+              <td data-label="Batch (FEFO)"><span class="cell-value">
+                <% i.batches.forEach((b, bi) => { %><%= bi ? ', ' : '' %><span class="mono"><%= b.batch_no %></span> × <%= fmt.number(b.qty_base) %><% }) %>
+              </span></td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<% if (canVoid) { %>
+  <div class="modal" id="void-modal" role="dialog" aria-modal="true" aria-labelledby="void-title" hidden>
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <div class="modal__header">
+        <h2 class="h3" id="void-title">Void transaksi <%= s.invoice_no %></h2>
+        <button class="icon-btn" type="button" data-modal-close aria-label="Tutup"><%- icon('x') %></button>
+      </div>
+      <div class="alert alert--warning"><%- icon('triangle-alert') %>
+        <p>Stok dikembalikan ke batch asal dan transaksi ditandai VOID (tidak dihapus).
+          <% if (s.payment_method === 'tunai') { %>Kembalikan uang tunai <strong><%= fmt.rupiah(s.total) %></strong> ke pelanggan.<% } %>
+          <% if (s.payment_method === 'qris') { %>Pengembalian dana QRIS dilakukan manual<%= s.payment_confirmation === 'otomatis' ? ' lewat dashboard Midtrans' : '' %>.<% } %>
+        </p>
+      </div>
+      <form class="form" id="void-form" data-sale-id="<%= s.id %>" data-approvers="<%= JSON.stringify(voidApprovers) %>" data-user-id="<%= currentUser.id %>" novalidate>
+        <div class="field">
+          <label class="label" for="void-reason">Alasan void <span class="required" aria-hidden="true">*</span></label>
+          <textarea class="textarea" id="void-reason" name="reason" rows="3" maxlength="255" required data-field="reason"></textarea>
+          <p class="field__error" data-error-for="reason" hidden></p>
+        </div>
+        <div class="alert alert--danger" role="alert" data-void-error hidden><%- icon('circle-alert') %><p></p></div>
+        <div class="modal__footer">
+          <button class="btn btn--secondary" type="button" data-modal-close>Batal</button>
+          <button class="btn btn--danger" type="submit"><%- icon('shield-check', { size: 18 }) %> Lanjut ke PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <%- include('../../partials/approval-modal') %>
+<% } %>

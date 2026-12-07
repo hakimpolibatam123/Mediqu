@@ -1,0 +1,14 @@
+<div class="modal" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" hidden>
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__dialog modal__dialog--sm">
+    <div class="modal__header">
+      <h2 class="h3" id="confirm-title">Konfirmasi</h2>
+      <button class="icon-btn" type="button" data-modal-close aria-label="Tutup"><%- icon('x') %></button>
+    </div>
+    <p id="confirm-message"></p>
+    <div class="modal__footer">
+      <button class="btn btn--secondary" type="button" data-modal-close>Batal</button>
+      <button class="btn btn--danger" type="button" data-confirm-accept>Ya, lanjutkan</button>
+    </div>
+  </div>
+</div>

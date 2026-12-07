@@ -1,0 +1,17 @@
+<section class="card form-card" aria-labelledby="pin-title">
+  <header class="auth-card__header">
+    <h2 class="h2" id="pin-title"><%= currentUser.hasPin ? 'Ganti PIN persetujuan' : 'Buat PIN persetujuan' %></h2>
+    <p class="text-muted">PIN 6 digit dipakai untuk menyetujui aksi tertentu di kasir, misalnya void transaksi, diskon di atas batas, atau obat OWA. Jangan bagikan PIN Anda.</p>
+  </header>
+
+  <form class="form" method="post" action="/akun/pin" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../../partials/password-field', { id: 'current_password', name: 'current_password', label: 'Password akun', autocomplete: 'current-password', autofocus: true }) %>
+    <%- include('../../partials/password-field', { id: 'pin', name: 'pin', label: 'PIN baru', autocomplete: 'off', inputmode: 'numeric', maxlength: 6, pattern: '[0-9]{6}', hint: '6 digit angka. Hindari angka berurutan atau berulang.' }) %>
+    <%- include('../../partials/password-field', { id: 'confirm_pin', name: 'confirm_pin', label: 'Ulangi PIN baru', autocomplete: 'off', inputmode: 'numeric', maxlength: 6, pattern: '[0-9]{6}' }) %>
+    <div class="form__actions">
+      <button class="btn btn--primary" type="submit">Simpan PIN</button>
+      <a class="btn btn--secondary" href="/">Batal</a>
+    </div>
+  </form>
+</section>

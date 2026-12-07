@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <%- include('../partials/head') %>
+</head>
+<body class="layout-app<%= locals.bodyClass ? ` ${bodyClass}` : '' %>">
+  <a class="skip-link" href="#main">Lewati ke konten utama</a>
+  <div class="shell">
+    <%- include('../partials/sidebar') %>
+    <div class="shell__main">
+      <%- include('../partials/topbar') %>
+      <main id="main" class="content" tabindex="-1">
+        <%- body %>
+      </main>
+    </div>
+  </div>
+  <%- include('../partials/bottom-nav') %>
+  <%- include('../partials/confirm-modal') %>
+  <%- include('../partials/flash') %>
+</body>
+</html>

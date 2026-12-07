@@ -1,0 +1,17 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="<%= locals.csrfToken || '' %>">
+<meta name="theme-color" content="#2F6FED">
+<title><%= locals.title ? `${title} · ${appName}` : appName %></title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/vendor/plus-jakarta-sans/latin-400.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/vendor/plus-jakarta-sans/latin-500.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/vendor/plus-jakarta-sans/latin-600.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/vendor/plus-jakarta-sans/latin-700.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/tokens.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/base.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/components.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/print.css?v=<%= assetVersion %>" media="print">
+<script src="/js/app.js?v=<%= assetVersion %>" defer></script>
+<% (locals.scripts || []).forEach((src) => { %><script src="<%= src %>?v=<%= assetVersion %>" defer></script>
+<% }) %>

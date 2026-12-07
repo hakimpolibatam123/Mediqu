@@ -1,0 +1,23 @@
+<section class="card form-card shift-open" aria-labelledby="shift-open-title">
+  <span class="shift-open__icon"><%- icon('clock', { size: 28 }) %></span>
+  <h2 class="h2" id="shift-open-title">Buka shift kasir</h2>
+  <p class="text-muted">Hitung uang di laci kas, lalu isi sebagai modal awal. Transaksi hanya bisa dilakukan saat shift terbuka.</p>
+
+  <form class="form" method="post" action="/kasir/shift/buka" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field">
+      <label class="label" for="opening_cash">Modal awal kas <span class="required" aria-hidden="true">*</span></label>
+      <div class="input-affix">
+        <span class="input-affix__text">Rp</span>
+        <input class="input input--money<%= errors.opening_cash ? ' is-invalid' : '' %>" id="opening_cash" name="opening_cash" type="text"
+          inputmode="numeric" autocomplete="off" autofocus value="<%= values.opening_cash || '' %>" placeholder="0"
+          <% if (errors.opening_cash) { %>aria-invalid="true" aria-describedby="opening_cash-error"<% } %>>
+      </div>
+      <% if (errors.opening_cash) { %><p class="field__error" id="opening_cash-error"><%= errors.opening_cash %></p><% } %>
+      <p class="field__hint">Isi 0 jika laci kosong.</p>
+    </div>
+    <div class="form__actions">
+      <button class="btn btn--primary btn--lg btn--block" type="submit"><%- icon('lock-open') %> Buka shift</button>
+    </div>
+  </form>
+</section>

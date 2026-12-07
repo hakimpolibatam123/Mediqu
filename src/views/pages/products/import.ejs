@@ -1,0 +1,49 @@
+<a class="back-link" href="/obat"><%- icon('arrow-left', { size: 16 }) %> Kembali ke daftar obat</a>
+
+<div class="page-head">
+  <div>
+    <h2 class="h2">Import obat dari Excel</h2>
+    <p class="text-muted">Masukkan banyak obat sekaligus. Data diperiksa dulu sebelum disimpan.</p>
+  </div>
+</div>
+
+<div class="import-steps">
+  <section class="card import-step">
+    <span class="import-step__num">1</span>
+    <div class="import-step__body">
+      <h3 class="h3">Unduh template</h3>
+      <p class="text-muted">Template berisi kolom yang dibutuhkan, contoh pengisian, dan petunjuk di sheet kedua.</p>
+      <a class="btn btn--secondary" href="/obat/import/template"><%- icon('download') %> Unduh template (.xlsx)</a>
+    </div>
+  </section>
+
+  <section class="card import-step">
+    <span class="import-step__num">2</span>
+    <div class="import-step__body">
+      <h3 class="h3">Isi data obat</h3>
+      <ul class="bullet-list text-muted">
+        <li>Kolom wajib: <strong>nama_dagang</strong>, <strong>golongan</strong>, <strong>satuan_dasar</strong>, <strong>harga_satuan_dasar</strong>.</li>
+        <li>SKU boleh dikosongkan, akan dibuat otomatis.</li>
+        <li>Satuan besar (strip, box) diisi beserta isinya dalam satuan dasar.</li>
+        <li>Kategori yang belum ada akan dibuat otomatis.</li>
+        <li>Import hanya menambah obat baru. Maksimal <%= fmt.number(maxRows) %> baris per file.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card import-step">
+    <span class="import-step__num">3</span>
+    <div class="import-step__body">
+      <h3 class="h3">Unggah &amp; periksa</h3>
+      <form class="form" method="post" action="/obat/import?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" data-once>
+        <div class="field">
+          <label class="label" for="f-file">File .xlsx atau .csv (maks. 5 MB)</label>
+          <input class="input input--file" id="f-file" type="file" name="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
+        </div>
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit"><%- icon('file-up') %> Unggah &amp; periksa</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>

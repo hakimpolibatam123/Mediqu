@@ -1,0 +1,36 @@
+<header class="topbar">
+  <button class="icon-btn topbar__toggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Lebarkan atau ciutkan menu">
+    <%- icon('panel-left') %>
+  </button>
+  <%- include('brand', { brandClass: 'brand--topbar' }) %>
+  <h1 class="topbar__title"><%= title %></h1>
+
+  <form class="search topbar__search" action="/obat" method="get" role="search">
+    <label class="sr-only" for="global-search">Cari obat</label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input id="global-search" class="input search__input" type="search" name="q" placeholder="Cari obat: nama, generik, SKU, barcode" autocomplete="off">
+  </form>
+
+  <details class="user-menu">
+    <summary class="user-menu__trigger" aria-label="Menu akun">
+      <span class="avatar" aria-hidden="true"><%= initials(currentUser.name) %></span>
+      <span class="user-menu__text">
+        <span class="user-menu__name"><%= currentUser.name %></span>
+        <span class="user-menu__role"><%= currentUser.roles.map((r) => roleLabels[r]).join(' · ') %></span>
+      </span>
+      <%- icon('chevron-down', { size: 16, className: 'user-menu__chevron' }) %>
+    </summary>
+    <div class="user-menu__panel">
+      <div class="user-menu__head">
+        <p class="user-menu__name"><%= currentUser.name %></p>
+        <p class="text-small text-muted">@<%= currentUser.username %> · <%= currentUser.roles.map((r) => roleLabels[r]).join(', ') %></p>
+      </div>
+      <a class="menu-item" href="/akun/password"><%- icon('key-round') %> Ganti password</a>
+      <a class="menu-item" href="/akun/pin"><%- icon('lock') %> PIN persetujuan</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="menu-item menu-item--danger" type="submit"><%- icon('log-out') %> Keluar</button>
+      </form>
+    </div>
+  </details>
+</header>

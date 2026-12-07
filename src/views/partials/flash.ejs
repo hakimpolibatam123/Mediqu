@@ -1,0 +1,14 @@
+<% const toastIcons = { success: 'circle-check', error: 'circle-alert', warning: 'triangle-alert', info: 'info' }; %>
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false">
+  <% (locals.flash || []).forEach((f) => { const type = toastIcons[f.type] ? f.type : 'info'; %>
+    <div class="toast toast--<%= type %>" role="<%= type === 'error' ? 'alert' : 'status' %>">
+      <span class="toast__icon"><%- icon(toastIcons[type]) %></span>
+      <p class="toast__message"><%= f.message %></p>
+      <button class="icon-btn icon-btn--sm toast__close" type="button" data-toast-close aria-label="Tutup pemberitahuan"><%- icon('x', { size: 16 }) %></button>
+    </div>
+  <% }) %>
+</div>
+<% Object.entries(toastIcons).forEach(([type, name]) => { %>
+<template data-toast-icon="<%= type %>"><%- icon(name) %></template>
+<% }) %>
+<template data-toast-close-icon><%- icon('x', { size: 16 }) %></template>

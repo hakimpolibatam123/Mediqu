@@ -1,0 +1,117 @@
+<%
+  const isAdmin = roles.includes('admin');
+  const isApoteker = roles.includes('apoteker');
+  const isKasir = roles.includes('kasir');
+  const prevMonth = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+    .format(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+  const stat = (label, caption) => ({ label, caption });
+%>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__body">
+    <p class="hero__eyebrow"><%= fmt.longDate(today) %></p>
+    <h2 class="hero__title" id="hero-title"><%= greeting %>, <%= currentUser.name %></h2>
+    <p class="hero__text">Anda masuk sebagai <%= roles.map((r) => roleLabels[r]).join(' dan ') %> di <%= pharmacyName %>.</p>
+  </div>
+  <div class="hero__actions">
+    <a class="btn btn--on-primary btn--lg" href="/kasir"><%- icon('shopping-cart') %> Buka Kasir</a>
+  </div>
+</section>
+
+<% if (!currentUser.hasPin && (isAdmin || isApoteker)) { %>
+  <div class="alert alert--info section">
+    <%- icon('lock') %>
+    <p>Anda belum membuat PIN persetujuan. PIN dibutuhkan untuk menyetujui void, diskon besar, dan obat OWA. <a class="link" href="/akun/pin">Buat PIN sekarang</a></p>
+  </div>
+<% } %>
+
+<% if (isAdmin) { %>
+<section class="section" aria-labelledby="sec-bisnis">
+  <div class="section__head">
+    <h2 class="h2" id="sec-bisnis">Ringkasan bisnis</h2>
+  </div>
+  <div class="stat-grid">
+    <% [stat('Omzet hari ini', 'Penjualan bersih hari ini'),
+        stat('Jumlah transaksi', 'Transaksi hari ini'),
+        stat('Laba kotor bulan ini', 'Penjualan bersih dikurangi HPP'),
+        stat('Nilai persediaan', 'Berdasarkan harga pokok per batch'),
+        stat('Stok kritis', 'Obat di bawah stok minimum'),
+        stat('Obat ED ≤ 90 hari', 'Batch mendekati kedaluwarsa'),
+        stat('Faktur jatuh tempo', 'Jatuh tempo dalam 7 hari')].forEach((s) => { %>
+      <article class="stat">
+        <p class="stat__label"><%= s.label %></p>
+        <p class="stat__value">—</p>
+        <p class="stat__caption"><%= s.caption %></p>
+      </article>
+    <% }) %>
+  </div>
+  <div class="card section">
+    <h3 class="h3">Penjualan 30 hari terakhir</h3>
+    <div class="empty-state empty-state--inline">
+      <span class="empty-state__icon"><%- icon('chart-line') %></span>
+      <p class="text-muted">Grafik akan tampil setelah ada transaksi penjualan.</p>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (isApoteker) { %>
+<section class="section" aria-labelledby="sec-farmasi">
+  <div class="section__head">
+    <h2 class="h2" id="sec-farmasi">Kefarmasian</h2>
+  </div>
+  <div class="stat-grid">
+    <% [stat('Resep menunggu verifikasi', 'Status draft'),
+        stat('Resep siap diserahkan', 'Sudah dibayar di kasir'),
+        stat('Defecta', 'Obat di bawah stok minimum'),
+        stat('Obat ED ≤ 90 hari', 'Batch mendekati kedaluwarsa')].forEach((s) => { %>
+      <article class="stat">
+        <p class="stat__label"><%= s.label %></p>
+        <p class="stat__value">—</p>
+        <p class="stat__caption"><%= s.caption %></p>
+      </article>
+    <% }) %>
+  </div>
+  <div class="alert alert--warning section">
+    <%- icon('file-clock') %>
+    <p>Pengingat: siapkan laporan narkotika dan psikotropika bulan <%= prevMonth %> untuk SIPNAP.</p>
+  </div>
+</section>
+<% } %>
+
+<% if (isKasir) { %>
+<section class="section" aria-labelledby="sec-kasir">
+  <div class="section__head">
+    <h2 class="h2" id="sec-kasir">Kasir</h2>
+  </div>
+  <div class="stat-grid">
+    <article class="stat">
+      <p class="stat__label">Status shift</p>
+      <p class="stat__value stat__value--text"><span class="badge badge--neutral">Belum dibuka</span></p>
+      <p class="stat__caption">Buka shift dengan modal awal kas sebelum bertransaksi</p>
+    </article>
+    <article class="stat">
+      <p class="stat__label">Transaksi saya hari ini</p>
+      <p class="stat__value">—</p>
+      <p class="stat__caption">Jumlah dan total penjualan Anda</p>
+    </article>
+  </div>
+  <a class="btn btn--primary btn--xl section" href="/kasir"><%- icon('shopping-cart') %> Buka Kasir</a>
+</section>
+<% } %>
+
+<% if (quickActions.length) { %>
+<section class="section" aria-labelledby="sec-aksi">
+  <div class="section__head">
+    <h2 class="h2" id="sec-aksi">Akses cepat</h2>
+  </div>
+  <div class="tile-grid">
+    <% quickActions.forEach((item) => { %>
+      <a class="tile" href="<%= item.path %>">
+        <span class="tile__icon"><%- icon(item.icon) %></span>
+        <span class="tile__label"><%= item.label %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>

@@ -1,0 +1,30 @@
+<div class="modal" id="approval-modal" role="dialog" aria-modal="true" aria-labelledby="approval-title" aria-describedby="approval-message" hidden>
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__dialog modal__dialog--sm">
+    <div class="modal__header">
+      <h2 class="h3" id="approval-title">Persetujuan PIN</h2>
+      <button class="icon-btn" type="button" data-modal-close aria-label="Tutup"><%- icon('x') %></button>
+    </div>
+    <div class="approval-intro">
+      <span class="approval-intro__icon"><%- icon('shield-check', { size: 22 }) %></span>
+      <p id="approval-message"></p>
+    </div>
+    <form class="form" data-approval-form novalidate>
+      <div class="field">
+        <label class="label" for="approval-approver">Disetujui oleh</label>
+        <select class="select" id="approval-approver" data-field="approver_id"></select>
+        <p class="field__error" data-error-for="approver_id" hidden></p>
+      </div>
+      <div class="field">
+        <label class="label" for="approval-pin">PIN 6 digit</label>
+        <input class="input input--pin" id="approval-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" data-field="pin">
+        <p class="field__error" data-error-for="pin" hidden></p>
+      </div>
+      <p class="alert alert--warning" data-approval-empty hidden></p>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" type="button" data-modal-close>Batal</button>
+        <button class="btn btn--primary" type="submit" data-approval-submit><%- icon('check', { size: 18 }) %> Setujui</button>
+      </div>
+    </form>
+  </div>
+</div>

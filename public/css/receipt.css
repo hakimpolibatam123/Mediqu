@@ -1,0 +1,50 @@
+/* Struk thermal (5.7): 58 mm (konten 48 mm) atau 80 mm (konten 72 mm), font monospace. */
+@page { size: 58mm auto; margin: 0; }
+.receipt-page--80 { --paper: 80mm; --content: 72mm; }
+.receipt-page--58 { --paper: 58mm; --content: 48mm; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #F5F7FB; color: #000; }
+body { font-family: "Consolas", "Courier New", ui-monospace, monospace; font-size: 11px; line-height: 1.35; }
+body.receipt-page--80 { font-size: 12px; }
+
+.receipt {
+  width: var(--content);
+  margin: 16px auto;
+  padding: 3mm calc((var(--paper) - var(--content)) / 2);
+  background: #fff;
+  box-sizing: content-box;
+}
+.receipt p { margin: 0; }
+.receipt__head { text-align: center; }
+.receipt__name { font-size: 1.25em; font-weight: 700; }
+.receipt__note { text-align: center; white-space: pre-line; }
+.receipt__flag { text-align: center; font-weight: 700; margin-bottom: 4px !important; }
+.receipt__flag--void { font-size: 1.3em; letter-spacing: 0.1em; }
+.receipt__rule { border-top: 1px dashed #000; margin: 4px 0; }
+.receipt__meta { margin: 0; }
+.receipt__meta div { display: flex; gap: 4px; }
+.receipt__meta dt { flex: 0 0 4.5ch; }
+.receipt__meta dt::after { content: ':'; }
+.receipt__meta dd { margin: 0; word-break: break-word; }
+.receipt__items { list-style: none; margin: 0; padding: 0; }
+.receipt__items li + li { margin-top: 3px; }
+.receipt__item-name { word-break: break-word; }
+.receipt__row { display: flex; justify-content: space-between; gap: 6px; }
+.receipt__row span:last-child { text-align: right; white-space: nowrap; }
+.receipt__row--total { font-weight: 700; font-size: 1.2em; margin: 2px 0 !important; }
+.receipt__footer { text-align: center; white-space: pre-line; margin-top: 4px !important; }
+
+.receipt-actions { display: flex; gap: 8px; justify-content: center; margin: 0 auto 24px; font-family: system-ui, sans-serif; }
+.receipt-actions__btn {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 12px; border: 0;
+  background: #2F6FED; color: #fff; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer;
+}
+.receipt-actions__btn--ghost { background: #fff; color: #0F1A33; border: 1px solid #D0D5DD; }
+.receipt-actions__btn:focus-visible { outline: 3px solid rgba(47, 111, 237, 0.4); outline-offset: 2px; }
+
+@media print {
+  html, body { background: #fff; }
+  .receipt { margin: 0; }
+  .no-print { display: none !important; }
+}

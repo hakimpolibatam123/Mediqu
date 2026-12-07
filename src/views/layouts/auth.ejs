@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <%- include('../partials/head') %>
+</head>
+<body class="layout-auth">
+  <main id="main" class="auth">
+    <div class="auth__inner">
+      <div class="auth__brand"><%- include('../partials/brand', { brandClass: 'brand--lg' }) %></div>
+      <%- body %>
+      <p class="auth__footer">MediQu · Sistem Manajemen Apotek</p>
+    </div>
+  </main>
+  <%- include('../partials/flash') %>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<section class="card auth-card" aria-labelledby="login-title">
+  <header class="auth-card__header">
+    <h1 class="h1" id="login-title">Masuk</h1>
+    <p class="text-muted">Gunakan akun yang diberikan oleh admin apotek.</p>
+  </header>
+
+  <% if (locals.error) { %>
+    <div class="alert alert--danger" role="alert">
+      <%- icon('circle-alert') %>
+      <p><%= error %></p>
+    </div>
+  <% } %>
+
+  <form class="form" method="post" action="/login" data-once>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field">
+      <label class="label" for="username">Username</label>
+      <input class="input" id="username" name="username" type="text" value="<%= username %>"
+        autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="50" required <%= username ? '' : 'autofocus' %>>
+    </div>
+    <%- include('../../partials/password-field', { id: 'password', name: 'password', label: 'Password', autocomplete: 'current-password', autofocus: Boolean(username) }) %>
+    <button class="btn btn--primary btn--block" type="submit">Masuk</button>
+  </form>
+</section>

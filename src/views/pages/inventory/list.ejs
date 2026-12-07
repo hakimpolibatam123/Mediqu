@@ -1,0 +1,123 @@
+<%
+  const filtered = q || filters.golongan || filters.kategori || filters.lokasi || filters.status;
+  const statusBadge = { aman: ['Aman', 'badge--success'], kritis: ['Kritis', 'badge--warning'], habis: ['Habis', 'badge--danger'] };
+  const nearLimit = (d) => String(d) <= nearDate;
+  // "250 tablet" -> "2 box 5 strip" (bantuan baca untuk satuan besar)
+  const breakdown = (qty, units) => {
+    if (!units || units.length < 2 || qty <= 0) return '';
+    const parts = [];
+    let rest = qty;
+    for (const u of units) {
+      if (u.conversion_qty <= 1) continue;
+      const n = Math.floor(rest / u.conversion_qty);
+      if (n > 0) { parts.push(`${fmt.number(n)} ${u.unit_name}`); rest -= n * u.conversion_qty; }
+    }
+    if (!parts.length) return '';
+    const base = units[units.length - 1];
+    if (rest > 0) parts.push(`${fmt.number(rest)} ${base.unit_name}`);
+    return parts.join(' ');
+  };
+%>
+<div class="page-head">
+  <p class="text-muted">Stok yang bisa dijual per obat (batch aktif dan belum kedaluwarsa), dalam satuan dasar.</p>
+  <% if (canManage) { %>
+    <a class="btn btn--primary" href="/pengadaan/penerimaan/baru"><%- icon('package-plus') %> Terima barang</a>
+  <% } %>
+</div>
+
+<form class="filter-bar" method="get" action="/stok" role="search">
+  <div class="search filter-bar__search">
+    <label class="sr-only" for="q">Cari obat</label>
+    <span class="search__icon"><%- icon('search') %></span>
+    <input class="input search__input" id="q" type="search" name="q" value="<%= q %>" placeholder="Cari nama, generik, SKU, atau barcode…" autocomplete="off">
+    <button class="search__filter" type="submit" aria-label="Cari"><%- icon('arrow-right') %></button>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="status">Status stok</label>
+    <select class="select" id="status" name="status" data-autosubmit>
+      <option value="">Semua status</option>
+      <option value="aman"<%= filters.status === 'aman' ? ' selected' : '' %>>Aman</option>
+      <option value="kritis"<%= filters.status === 'kritis' ? ' selected' : '' %>>Kritis (≤ minimum)</option>
+      <option value="habis"<%= filters.status === 'habis' ? ' selected' : '' %>>Habis</option>
+      <option value="ed90"<%= filters.status === 'ed90' ? ' selected' : '' %>>ED ≤ <%= nearDays %> hari</option>
+      <option value="kedaluwarsa"<%= filters.status === 'kedaluwarsa' ? ' selected' : '' %>>Ada yang kedaluwarsa</option>
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="golongan">Golongan</label>
+    <select class="select" id="golongan" name="golongan" data-autosubmit>
+      <option value="">Semua golongan</option>
+      <% drugClasses.forEach((c) => { %><option value="<%= c.value %>"<%= filters.golongan === c.value ? ' selected' : '' %>><%= c.label %></option><% }) %>
+      <option value="owa"<%= filters.golongan === 'owa' ? ' selected' : '' %>>OWA</option>
+      <option value="prekursor"<%= filters.golongan === 'prekursor' ? ' selected' : '' %>>Prekursor</option>
+      <option value="oot"<%= filters.golongan === 'oot' ? ' selected' : '' %>>OOT</option>
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label class="sr-only" for="kategori">Kategori</label>
+    <select class="select" id="kategori" name="kategori" data-autosubmit>
+      <option value="">Semua kategori</option>
+      <% categories.forEach((c) => { %><option value="<%= c.id %>"<%= String(filters.kategori) === String(c.id) ? ' selected' : '' %>><%= c.name %></option><% }) %>
+    </select>
+  </div>
+  <% if (locations.length) { %>
+    <div class="filter-bar__field">
+      <label class="sr-only" for="lokasi">Lokasi rak</label>
+      <select class="select" id="lokasi" name="lokasi" data-autosubmit>
+        <option value="">Semua rak</option>
+        <% locations.forEach((l) => { %><option value="<%= l %>"<%= filters.lokasi === l ? ' selected' : '' %>><%= l %></option><% }) %>
+      </select>
+    </div>
+  <% } %>
+  <% if (filtered) { %><a class="btn btn--ghost btn--compact filter-bar__reset" href="/stok"><%- icon('x', { size: 16 }) %> Reset</a><% } %>
+</form>
+
+<% if (!rows.length) { %>
+  <section class="card empty-state">
+    <span class="empty-state__icon"><%- icon('boxes', { size: 28 }) %></span>
+    <h2 class="h3"><%= filtered ? 'Tidak ada obat yang cocok dengan filter.' : 'Belum ada data obat.' %></h2>
+  </section>
+<% } else { %>
+  <div class="table-wrap table-wrap--cards">
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Obat</th>
+          <th scope="col" class="num">Stok</th>
+          <th scope="col" class="num">Minimum</th>
+          <th scope="col" class="num">Batch</th>
+          <th scope="col">ED terdekat</th>
+          <th scope="col">Rak</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach((r) => { const st = statusBadge[r.status]; const extra = breakdown(r.sellable, r.units); %>
+          <tr>
+            <td data-label="Obat" class="cell-primary">
+              <% if (canManage) { %><a class="cell-link" href="/stok/<%= r.id %>"><% } else { %><span class="cell-link"><% } %>
+                <span class="cell-title"><%= r.name %></span>
+                <span class="cell-sub"><%= [r.sku, r.generic_name, r.strength].filter(Boolean).join(' · ') %></span>
+              <% if (canManage) { %></a><% } else { %></span><% } %>
+            </td>
+            <td data-label="Stok" class="num"><span class="cell-value">
+              <strong><%= fmt.number(r.sellable) %></strong> <%= r.base_unit %>
+              <% if (extra) { %><br><span class="text-muted">≈ <%= extra %></span><% } %>
+            </span></td>
+            <td data-label="Minimum" class="num"><%= fmt.number(r.min_stock) %></td>
+            <td data-label="Batch" class="num"><%= fmt.number(r.batch_count) %></td>
+            <td data-label="ED terdekat"><span class="cell-value">
+              <% if (r.nearest_expiry) { %>
+                <span class="<%= nearLimit(r.nearest_expiry) ? 'text-warning' : '' %>"><%= fmt.date(r.nearest_expiry) %></span>
+              <% } else { %>—<% } %>
+              <% if (r.expired > 0) { %><br><span class="badge badge--danger"><%= fmt.number(r.expired) %> kedaluwarsa</span><% } %>
+            </span></td>
+            <td data-label="Rak"><%= r.location || '—' %></td>
+            <td data-label="Status"><span class="badge <%= st[1] %>"><%= st[0] %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination') %>
+<% } %>

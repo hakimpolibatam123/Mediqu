@@ -1,0 +1,200 @@
+<%
+  const v = (name, def = '') => (values[name] === null || values[name] === undefined ? def : values[name]);
+  const on = (name) => [true, 1, '1', 'on'].includes(values[name]);
+  const isActive = values.is_active === undefined ? !product : on('is_active');
+  const describedBy = (id, hint, err) => [hint ? `${id}-hint` : '', err ? `${id}-error` : ''].filter(Boolean).join(' ');
+
+  // Field teks standar: label, input, hint, pesan error.
+  const field = (name, label, opts = {}) => {
+    const id = `f-${name}`;
+    const err = errors[name];
+    const attrs = [
+      `class="input${err ? ' is-invalid' : ''}${opts.mono ? ' input--mono' : ''}"`,
+      `id="${id}"`, `name="${name}"`, `type="text"`,
+      `value="${escapeAttr(v(name))}"`,
+      opts.numeric ? 'inputmode="numeric"' : '',
+      opts.maxlength ? `maxlength="${opts.maxlength}"` : '',
+      opts.placeholder ? `placeholder="${escapeAttr(opts.placeholder)}"` : '',
+      opts.list ? `list="${opts.list}"` : '',
+      opts.required ? 'required' : '',
+      opts.readonly ? 'readonly' : '',
+      (err || opts.hint) ? `aria-describedby="${describedBy(id, opts.hint, err)}"` : '',
+      err ? 'aria-invalid="true"' : '',
+      opts.autocomplete === false ? 'autocomplete="off"' : '',
+    ].filter(Boolean).join(' ');
+    return `<div class="field${opts.full ? ' field--full' : ''}">
+      <label class="label" for="${id}">${escapeHtml(label)}${opts.required ? ' <span class="required" aria-hidden="true">*</span>' : ''}</label>
+      ${opts.prefix ? `<div class="input-affix"><span class="input-affix__text">${opts.prefix}</span><input ${attrs}></div>` : `<input ${attrs}>`}
+      ${opts.hint ? `<p class="field__hint" id="${id}-hint">${escapeHtml(opts.hint)}</p>` : ''}
+      ${err ? `<p class="field__error" id="${id}-error">${escapeHtml(err)}</p>` : ''}
+    </div>`;
+  };
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+  function escapeAttr(s) { return escapeHtml(s); }
+  const backHref = product ? `/obat/${product.id}` : '/obat';
+%>
+<a class="back-link" href="<%= backHref %>"><%- icon('arrow-left', { size: 16 }) %> <%= product ? 'Kembali ke detail obat' : 'Kembali ke daftar obat' %></a>
+
+<form class="form product-form" method="post" action="<%= product ? `/obat/${product.id}` : '/obat' %>" data-once novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="page-head">
+    <div>
+      <h2 class="h2"><%= title %></h2>
+      <p class="text-muted"><%= product ? `${product.sku} · ${product.name}` : 'Isi data obat dan satuan jualnya. Kolom bertanda * wajib diisi.' %></p>
+    </div>
+  </div>
+
+  <%- include('../../partials/form-errors') %>
+
+  <section class="card form-section">
+    <h3 class="h3 form-section__title">Identitas obat</h3>
+    <div class="form-grid">
+      <%- field('name', 'Nama dagang', { required: true, maxlength: 200, full: true, placeholder: 'Contoh: Paracetamol 500 mg' }) %>
+      <%- field('generic_name', 'Nama generik', { maxlength: 255, placeholder: 'Contoh: Paracetamol' }) %>
+      <%- field('strength', 'Kekuatan', { maxlength: 100, placeholder: 'Contoh: 500 mg' }) %>
+      <%- field('dosage_form', 'Bentuk sediaan', { maxlength: 50, list: 'dosage-forms', placeholder: 'Pilih atau ketik' }) %>
+      <%- field('manufacturer', 'Pabrik', { maxlength: 150 }) %>
+      <div class="field">
+        <label class="label" for="f-category_id">Kategori</label>
+        <select class="select<%= errors.category_id ? ' is-invalid' : '' %>" id="f-category_id" name="category_id">
+          <option value="">— Tanpa kategori —</option>
+          <% categories.forEach((c) => { %>
+            <option value="<%= c.id %>"<%= String(v('category_id')) === String(c.id) ? ' selected' : '' %>><%= c.name %><%= c.is_active ? '' : ' (nonaktif)' %></option>
+          <% }) %>
+        </select>
+        <% if (errors.category_id) { %><p class="field__error"><%= errors.category_id %></p><% } %>
+      </div>
+      <%- field('sku', 'SKU', { maxlength: 50, mono: true, hint: product ? 'Kode unik obat.' : 'Kosongkan agar dibuat otomatis (OBT00001, …).', autocomplete: false }) %>
+      <%- field('barcode', 'Barcode satuan dasar', { maxlength: 64, mono: true, hint: 'Scan barcode kemasan terkecil, bila ada.', autocomplete: false }) %>
+    </div>
+    <datalist id="dosage-forms"><% dosageForms.forEach((d) => { %><option value="<%= d %>"></option><% }) %></datalist>
+  </section>
+
+  <section class="card form-section">
+    <h3 class="h3 form-section__title">Golongan &amp; regulasi</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label class="label" for="f-drug_class">Golongan <span class="required" aria-hidden="true">*</span></label>
+        <select class="select<%= errors.drug_class ? ' is-invalid' : '' %>" id="f-drug_class" name="drug_class" required data-drug-class>
+          <% drugClasses.forEach((c) => { %>
+            <option value="<%= c.value %>"<%= v('drug_class') === c.value ? ' selected' : '' %>><%= c.label %></option>
+          <% }) %>
+        </select>
+        <p class="field__hint">Obat keras, psikotropika, dan narkotika wajib resep saat dijual (kecuali OWA).</p>
+        <% if (errors.drug_class) { %><p class="field__error"><%= errors.drug_class %></p><% } %>
+      </div>
+      <%- field('nie', 'Nomor izin edar (NIE)', { maxlength: 100, mono: true }) %>
+      <%- field('het', 'HET per satuan dasar', { numeric: true, prefix: 'Rp', hint: 'Harga eceran tertinggi. Harga jual tidak boleh melebihi HET.' }) %>
+      <%- field('max_qty_per_sale', 'Maks. jumlah per penjualan', { numeric: true, hint: 'Dalam satuan dasar. Kosongkan bila tanpa batas.' }) %>
+    </div>
+    <div class="check-group" role="group" aria-label="Tanda khusus">
+      <label class="check" data-owa>
+        <input type="checkbox" name="is_owa" value="1"<%= on('is_owa') ? ' checked' : '' %>>
+        <span><strong>OWA</strong> — obat wajib apotek, boleh dijual tanpa resep oleh apoteker</span>
+      </label>
+      <% if (errors.is_owa) { %><p class="field__error"><%= errors.is_owa %></p><% } %>
+      <label class="check">
+        <input type="checkbox" name="is_precursor" value="1"<%= on('is_precursor') ? ' checked' : '' %>>
+        <span><strong>Prekursor</strong> — penjualan dibatasi dan dicatat</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="is_oot" value="1"<%= on('is_oot') ? ' checked' : '' %>>
+        <span><strong>OOT</strong> — obat-obat tertentu yang sering disalahgunakan</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="cold_storage" value="1"<%= on('cold_storage') ? ' checked' : '' %>>
+        <span><strong>Suhu dingin</strong> — disimpan di lemari pendingin (2–8 °C)</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card form-section">
+    <div class="form-section__head">
+      <h3 class="h3 form-section__title">Satuan &amp; harga jual</h3>
+      <p class="text-muted">Satuan dasar adalah satuan terkecil (misal tablet). Satuan besar diisi jumlah isinya dalam satuan dasar.</p>
+    </div>
+    <% if (!canEditPrice && product) { %>
+      <div class="alert alert--info"><%- icon('info') %><p>Harga satuan yang sudah ada hanya bisa diubah oleh admin. Anda tetap bisa menambah satuan baru beserta harganya.</p></div>
+    <% } %>
+    <% if (errors.units) { %><div class="alert alert--danger"><%- icon('circle-alert') %><p><%= errors.units %></p></div><% } %>
+
+    <div class="units" data-units data-max="<%= maxUnits %>">
+      <% for (let slot = 1; slot <= maxUnits; slot += 1) {
+           const base = slot === 1;
+           const unitId = v(`unit_id_${slot}`);
+           const filled = base || ['unit_name', 'conversion', 'price', 'unit_barcode'].some((k) => String(v(`${k}_${slot}`)).trim() !== '');
+           const priceLocked = !canEditPrice && product && (unitId || base);
+           const e = (k) => errors[`${k}_${slot}`];
+      %>
+        <fieldset class="unit-row<%= base ? ' unit-row--base' : '' %>" data-unit-slot="<%= slot %>"<%= filled ? '' : ' hidden' %>>
+          <legend class="unit-row__legend">
+            <span class="unit-row__badge"><%= base ? 'Satuan dasar' : `Satuan ${slot}` %></span>
+            <span class="unit-row__hint" data-unit-hint></span>
+          </legend>
+          <input type="hidden" name="unit_id_<%= slot %>" value="<%= unitId %>">
+          <% if (!base) { %><input type="hidden" name="remove_<%= slot %>" value="0" data-unit-remove-flag><% } %>
+          <div class="unit-row__fields">
+            <div class="field">
+              <label class="label" for="f-unit_name_<%= slot %>">Nama satuan<%- base ? ' <span class="required" aria-hidden="true">*</span>' : '' %></label>
+              <input class="input<%= e('unit_name') ? ' is-invalid' : '' %>" id="f-unit_name_<%= slot %>" name="unit_name_<%= slot %>" type="text"
+                value="<%= v(`unit_name_${slot}`) %>" maxlength="30" list="unit-suggestions" placeholder="<%= base ? 'tablet' : slot === 2 ? 'strip' : 'box' %>"
+                data-unit-name autocomplete="off"<%= e('unit_name') ? ' aria-invalid=true' : '' %>>
+              <% if (e('unit_name')) { %><p class="field__error"><%= e('unit_name') %></p><% } %>
+            </div>
+            <div class="field">
+              <label class="label" for="f-conversion_<%= slot %>">Isi (satuan dasar)</label>
+              <% if (base) { %>
+                <input class="input" id="f-conversion_<%= slot %>" type="text" value="1" readonly tabindex="-1" data-unit-conversion>
+              <% } else { %>
+                <input class="input<%= e('conversion') ? ' is-invalid' : '' %>" id="f-conversion_<%= slot %>" name="conversion_<%= slot %>" type="text"
+                  inputmode="numeric" value="<%= v(`conversion_${slot}`) %>" placeholder="<%= slot === 2 ? '10' : '100' %>" data-unit-conversion
+                  <%= e('conversion') ? 'aria-invalid=true' : '' %>>
+              <% } %>
+              <% if (e('conversion')) { %><p class="field__error"><%= e('conversion') %></p><% } %>
+            </div>
+            <div class="field">
+              <label class="label" for="f-price_<%= slot %>">Harga jual<%- base ? ' <span class="required" aria-hidden="true">*</span>' : '' %></label>
+              <div class="input-affix">
+                <span class="input-affix__text">Rp</span>
+                <input class="input<%= e('price') ? ' is-invalid' : '' %>" id="f-price_<%= slot %>" name="price_<%= slot %>" type="text"
+                  inputmode="numeric" value="<%= v(`price_${slot}`) %>" data-unit-price<%= priceLocked ? ' readonly' : '' %>
+                  <%= e('price') ? 'aria-invalid=true' : '' %>>
+              </div>
+              <% if (priceLocked) { %><p class="field__hint"><%- icon('lock', { size: 14 }) %> Hanya admin yang dapat mengubah</p><% } %>
+              <% if (e('price')) { %><p class="field__error"><%= e('price') %></p><% } %>
+            </div>
+            <% if (!base) { %>
+              <div class="field">
+                <label class="label" for="f-unit_barcode_<%= slot %>">Barcode satuan</label>
+                <input class="input input--mono<%= e('unit_barcode') ? ' is-invalid' : '' %>" id="f-unit_barcode_<%= slot %>" name="unit_barcode_<%= slot %>"
+                  type="text" value="<%= v(`unit_barcode_${slot}`) %>" maxlength="64" autocomplete="off"<%= e('unit_barcode') ? ' aria-invalid=true' : '' %>>
+                <% if (e('unit_barcode')) { %><p class="field__error"><%= e('unit_barcode') %></p><% } %>
+              </div>
+              <button class="icon-btn icon-btn--sm icon-btn--danger unit-row__remove" type="button" data-unit-remove aria-label="Hapus satuan <%= slot %>"><%- icon('trash-2', { size: 16 }) %></button>
+            <% } %>
+          </div>
+        </fieldset>
+      <% } %>
+      <button class="btn btn--soft btn--compact units__add" type="button" data-unit-add><%- icon('plus', { size: 16 }) %> Tambah satuan besar</button>
+    </div>
+    <datalist id="unit-suggestions"><% unitSuggestions.forEach((u) => { %><option value="<%= u %>"></option><% }) %></datalist>
+  </section>
+
+  <section class="card form-section">
+    <h3 class="h3 form-section__title">Stok &amp; penyimpanan</h3>
+    <div class="form-grid">
+      <%- field('min_stock', 'Stok minimum (satuan dasar)', { numeric: true, hint: 'Obat masuk daftar defecta bila stok di bawah angka ini.' }) %>
+      <%- field('location', 'Lokasi rak', { maxlength: 50, placeholder: 'Contoh: A-01' }) %>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="is_active" value="1"<%= isActive ? ' checked' : '' %>>
+      <span>Aktif (tampil di kasir dan pencarian)</span>
+    </label>
+  </section>
+
+  <div class="form__actions form__actions--sticky">
+    <button class="btn btn--primary" type="submit"><%- icon('check', { size: 18 }) %> Simpan obat</button>
+    <a class="btn btn--secondary" href="<%= backHref %>">Batal</a>
+  </div>
+</form>

@@ -1,0 +1,57 @@
+<%
+  const s = shift;
+  const closed = s.status === 'closed';
+  const expected = closed ? Number(s.expected_cash) : summary.expectedCash;
+  const signed = (d) => (Number(d) > 0 ? `+${fmt.rupiah(d)}` : fmt.rupiah(d));
+%>
+<a class="back-link no-print" href="/kasir/shift"><%- icon('arrow-left', { size: 16 }) %> Kembali ke shift kasir</a>
+
+<div class="page-head page-head--detail">
+  <div>
+    <h2 class="h2">Laporan shift kasir</h2>
+    <p class="text-muted"><%= s.user_name %> · <%= fmt.dateTime(s.opened_at) %> s.d. <%= closed ? fmt.dateTime(s.closed_at) : 'sekarang' %></p>
+    <div class="badge-row"><span class="badge <%= closed ? 'badge--neutral' : 'badge--info' %>"><%= closed ? 'Ditutup' : 'Masih terbuka' %></span></div>
+  </div>
+  <div class="page-head__actions no-print">
+    <a class="btn btn--secondary" href="<%= txLink %>"><%- icon('receipt', { size: 18 }) %> Transaksi</a>
+    <button class="btn btn--primary" type="button" data-print><%- icon('printer', { size: 18 }) %> Cetak</button>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <section class="card">
+    <h3 class="h3 card__title">Kas di laci</h3>
+    <dl class="summary-list">
+      <div><dt>Modal awal</dt><dd><%= fmt.rupiah(s.opening_cash) %></dd></div>
+      <div><dt>Penjualan tunai</dt><dd>+ <%= fmt.rupiah(summary.cashSales) %></dd></div>
+      <div><dt>Void tunai</dt><dd>− <%= fmt.rupiah(summary.cashVoids) %></dd></div>
+      <div><dt>Biaya dari laci</dt><dd>− <%= fmt.rupiah(summary.drawerExpenses) %></dd></div>
+      <div class="summary-list__total"><dt>Kas seharusnya</dt><dd><%= fmt.rupiah(expected) %></dd></div>
+      <% if (closed) { %>
+        <div><dt>Uang fisik dihitung</dt><dd><%= fmt.rupiah(s.counted_cash) %></dd></div>
+        <div class="summary-list__total"><dt>Selisih</dt><dd class="<%= Number(s.difference) === 0 ? 'text-success' : 'text-danger' %>"><%= signed(s.difference) %></dd></div>
+      <% } %>
+    </dl>
+    <% if (closed && s.note) { %><p class="field__hint">Catatan: <%= s.note %></p><% } %>
+    <% if (closed && Number(expected) !== summary.expectedCash) { %>
+      <p class="field__hint">Ada void setelah shift ditutup; angka di atas adalah nilai saat penutupan.</p>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h3 class="h3 card__title">Penjualan per metode</h3>
+    <dl class="summary-list">
+      <% Object.entries(summary.methods).forEach(([m, v]) => { %>
+        <div><dt><%= paymentLabels[m] %> <span class="text-muted">(<%= fmt.number(v.count) %>)</span></dt><dd><%= fmt.rupiah(v.amount) %></dd></div>
+      <% }) %>
+      <div class="summary-list__total"><dt>Total penjualan bersih</dt><dd><%= fmt.rupiah(summary.netSales) %></dd></div>
+      <div><dt>Transaksi selesai</dt><dd><%= fmt.number(summary.completedCount) %></dd></div>
+      <div><dt>Transaksi void (uang keluar dari laci ini)</dt><dd><%= fmt.number(summary.voidCount) %></dd></div>
+    </dl>
+  </section>
+</div>
+
+<div class="print-only print-signatures">
+  <div><p>Kasir</p><p class="print-signatures__line"><%= s.user_name %></p></div>
+  <div><p>Diperiksa oleh</p><p class="print-signatures__line">&nbsp;</p></div>
+</div>

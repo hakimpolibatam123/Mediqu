@@ -1,0 +1,48 @@
+<%
+  const v = (name, def = '') => (values[name] === null || values[name] === undefined ? def : values[name]);
+  const isActive = Object.keys(values).length === 0 ? true : [true, 1, '1', 'on'].includes(values.is_active);
+%>
+<a class="back-link" href="<%= basePath %>"><%- icon('arrow-left', { size: 16 }) %> Kembali ke daftar <%= labels.singular %></a>
+
+<section class="card form-card form-card--wide">
+  <h2 class="h2"><%= title %></h2>
+  <%- include('../../partials/form-errors') %>
+
+  <form class="form" method="post" action="<%= record ? `${basePath}/${record.id}` : basePath %>" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-grid">
+      <% fields.forEach((f) => { const err = errors[f.name]; const id = `f-${f.name}`; %>
+        <div class="field<%= f.full ? ' field--full' : '' %>">
+          <label class="label" for="<%= id %>"><%= f.label %><% if (f.required) { %> <span class="required" aria-hidden="true">*</span><% } %></label>
+          <% if (f.type === 'textarea') { %>
+            <textarea class="textarea<%= err ? ' is-invalid' : '' %>" id="<%= id %>" name="<%= f.name %>" rows="3"
+              <% if (f.maxlength) { %>maxlength="<%= f.maxlength %>"<% } %>
+              <% if (err) { %>aria-invalid="true" aria-describedby="<%= id %>-error"<% } %>><%= v(f.name) %></textarea>
+          <% } else { %>
+            <input class="input<%= err ? ' is-invalid' : '' %>" id="<%= id %>" name="<%= f.name %>"
+              type="<%= f.type === 'number' ? 'text' : f.type %>"
+              <% if (f.type === 'number') { %>inputmode="numeric"<% } %>
+              value="<%= v(f.name, record ? '' : (f.default ?? '')) %>"
+              <% if (f.maxlength) { %>maxlength="<%= f.maxlength %>"<% } %>
+              <% if (f.placeholder) { %>placeholder="<%= f.placeholder %>"<% } %>
+              <% if (f.required) { %>required<% } %>
+              <% if (err || f.hint) { %>aria-describedby="<%= [f.hint ? `${id}-hint` : '', err ? `${id}-error` : ''].filter(Boolean).join(' ') %>"<% } %>
+              <% if (err) { %>aria-invalid="true"<% } %>>
+          <% } %>
+          <% if (f.hint) { %><p class="field__hint" id="<%= id %>-hint"><%= f.hint %></p><% } %>
+          <% if (err) { %><p class="field__error" id="<%= id %>-error"><%= err %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" name="is_active" value="1"<%= isActive ? ' checked' : '' %>>
+      <span>Aktif</span>
+    </label>
+
+    <div class="form__actions">
+      <button class="btn btn--primary" type="submit"><%- icon('check', { size: 18 }) %> Simpan</button>
+      <a class="btn btn--secondary" href="<%= basePath %>">Batal</a>
+    </div>
+  </form>
+</section>

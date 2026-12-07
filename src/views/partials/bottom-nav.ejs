@@ -1,0 +1,35 @@
+<nav class="bottom-nav" aria-label="Navigasi utama">
+  <% nav.bottom.forEach((item) => { %>
+    <a class="bottom-nav__item<%= item.active ? ' is-active' : '' %>" href="<%= item.path %>"<%- item.active ? ' aria-current="page"' : '' %>>
+      <%- icon(item.icon) %>
+      <span class="bottom-nav__label"><%= item.short || item.label %></span>
+    </a>
+  <% }) %>
+  <% if (nav.more.length) { %>
+    <button class="bottom-nav__item<%= nav.moreActive ? ' is-active' : '' %>" type="button" data-sheet-open="more-sheet" aria-haspopup="dialog" aria-controls="more-sheet">
+      <%- icon('ellipsis') %>
+      <span class="bottom-nav__label">Lainnya</span>
+    </button>
+  <% } %>
+</nav>
+
+<% if (nav.more.length) { %>
+<div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-labelledby="more-sheet-title" hidden>
+  <div class="sheet__backdrop" data-sheet-close></div>
+  <div class="sheet__panel">
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__header">
+      <h2 class="h3" id="more-sheet-title">Menu lainnya</h2>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Tutup menu"><%- icon('x') %></button>
+    </div>
+    <div class="sheet__grid">
+      <% nav.more.forEach((item) => { %>
+        <a class="sheet__item<%= item.active ? ' is-active' : '' %>" href="<%= item.path %>">
+          <span class="sheet__icon"><%- icon(item.icon) %></span>
+          <span><%= item.label %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<% } %>

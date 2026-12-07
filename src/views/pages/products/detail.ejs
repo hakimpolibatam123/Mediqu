@@ -1,0 +1,101 @@
+<%
+  const p = product;
+  const base = p.units.find((u) => u.is_base) || p.units[0];
+  const dash = (x) => (x === null || x === undefined || x === '' ? '—' : x);
+  const info = [
+    ['SKU', p.sku],
+    ['Barcode', p.barcode],
+    ['Nama generik', p.generic_name],
+    ['Kekuatan', p.strength],
+    ['Bentuk sediaan', p.dosage_form],
+    ['Pabrik', p.manufacturer],
+    ['Kategori', p.category_name],
+    ['Nomor izin edar', p.nie],
+    ['HET', p.het !== null ? `${fmt.rupiah(p.het)} / ${base ? base.unit_name : 'satuan dasar'}` : null],
+    ['Maks. per penjualan', p.max_qty_per_sale ? `${fmt.number(p.max_qty_per_sale)} ${base ? base.unit_name : ''}` : null],
+    ['Stok minimum', `${fmt.number(p.min_stock)} ${base ? base.unit_name : ''}`],
+    ['Lokasi rak', p.location],
+  ];
+%>
+<a class="back-link" href="/obat"><%- icon('arrow-left', { size: 16 }) %> Kembali ke daftar obat</a>
+
+<div class="page-head page-head--detail">
+  <div>
+    <h2 class="h2"><%= p.name %></h2>
+    <div class="badge-row">
+      <span class="badge badge--<%= p.drug_class %>"><%= drugClassLabels[p.drug_class] %></span>
+      <% if (p.is_owa) { %><span class="badge badge--info">OWA</span><% } %>
+      <% if (p.is_precursor) { %><span class="badge badge--prekursor">Prekursor</span><% } %>
+      <% if (p.is_oot) { %><span class="badge badge--oot">OOT</span><% } %>
+      <% if (p.cold_storage) { %><span class="badge badge--info"><%- icon('snowflake', { size: 14 }) %> Suhu dingin</span><% } %>
+      <span class="badge <%= p.is_active ? 'badge--success' : 'badge--neutral' %>"><%= p.is_active ? 'Aktif' : 'Nonaktif' %></span>
+    </div>
+  </div>
+  <% if (canManage) { %>
+    <div class="page-head__actions">
+      <a class="btn btn--primary" href="/obat/<%= p.id %>/ubah"><%- icon('pencil', { size: 18 }) %> Ubah</a>
+      <form method="post" action="/obat/<%= p.id %>/status">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--secondary" type="submit"><%- icon(p.is_active ? 'eye-off' : 'eye', { size: 18 }) %> <%= p.is_active ? 'Nonaktifkan' : 'Aktifkan' %></button>
+      </form>
+      <form method="post" action="/obat/<%= p.id %>/hapus" data-confirm="Hapus obat &quot;<%= p.name %>&quot;? Obat yang sudah dipakai di transaksi tidak bisa dihapus.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--ghost btn--danger-text" type="submit"><%- icon('trash-2', { size: 18 }) %> Hapus</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+
+<div class="detail-grid">
+  <section class="card">
+    <h3 class="h3 card__title">Informasi obat</h3>
+    <dl class="info-list">
+      <% info.forEach(([label, value]) => { %>
+        <div class="info-list__row"><dt><%= label %></dt><dd><%= dash(value) %></dd></div>
+      <% }) %>
+    </dl>
+  </section>
+
+  <div class="detail-grid__side">
+    <section class="card">
+      <h3 class="h3 card__title">Satuan &amp; harga jual</h3>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Satuan</th><th scope="col" class="num">Isi</th><th scope="col" class="num">Harga</th></tr></thead>
+          <tbody>
+            <% p.units.forEach((u) => { %>
+              <tr>
+                <td>
+                  <strong><%= u.unit_name %></strong><% if (u.is_base) { %> <span class="badge badge--neutral">dasar</span><% } %>
+                  <% if (u.barcode) { %><br><span class="text-muted mono"><%= u.barcode %></span><% } %>
+                </td>
+                <td class="num"><%= fmt.number(u.conversion_qty) %> <%= base ? base.unit_name : '' %></td>
+                <td class="num">
+                  <strong><%= fmt.rupiah(u.sell_price) %></strong>
+                  <% if (!u.is_base && u.conversion_qty > 1) { %><br><span class="text-muted"><%= fmt.rupiah(Math.round(u.sell_price / u.conversion_qty)) %>/<%= base ? base.unit_name : '' %></span><% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="h3 card__title">Stok</h3>
+      <% const bu = base ? base.unit_name : ''; %>
+      <dl class="info-list">
+        <div class="info-list__row"><dt>Stok bisa dijual</dt><dd><strong><%= fmt.number(stock.sellable) %> <%= bu %></strong><% if (stock.sellable <= p.min_stock) { %> <span class="badge <%= stock.sellable <= 0 ? 'badge--danger' : 'badge--warning' %>"><%= stock.sellable <= 0 ? 'Habis' : 'Kritis' %></span><% } %></dd></div>
+        <div class="info-list__row"><dt>Batch aktif</dt><dd><%= fmt.number(stock.batchCount) %></dd></div>
+        <div class="info-list__row"><dt>ED terdekat</dt><dd><%= stock.nearestExpiry ? fmt.date(stock.nearestExpiry) : '—' %></dd></div>
+        <% if (stock.expired > 0) { %>
+          <div class="info-list__row"><dt>Kedaluwarsa</dt><dd><span class="badge badge--danger"><%= fmt.number(stock.expired) %> <%= bu %></span></dd></div>
+        <% } %>
+      </dl>
+      <% if (canManage && stock.latestCost !== null && base && Number(base.sell_price) < stock.latestCost) { %>
+        <div class="alert alert--warning"><%- icon('triangle-alert') %><p>Harga jual <%= fmt.rupiah(base.sell_price) %>/<%= bu %> lebih rendah dari harga pokok batch terbaru <%= fmt.rupiah(Math.ceil(stock.latestCost)) %>/<%= bu %>.</p></div>
+      <% } %>
+      <% if (canManage) { %><a class="btn btn--secondary btn--compact" href="/stok/<%= p.id %>"><%- icon('boxes', { size: 16 }) %> Batch &amp; kartu stok</a><% } %>
+    </section>
+  </div>
+</div>
